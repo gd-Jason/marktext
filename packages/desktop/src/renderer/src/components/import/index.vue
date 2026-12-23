@@ -1,136 +1,240 @@
 <template>
-  <div class="import-dialog">
-    <el-dialog
-      v-model="showImport"
-      :show-close="false"
-      :modal="true"
-      custom-class="ag-dialog-table"
-      width="450px"
+  <Teleport to="body">
+    <div
+      v-if="dragging || opening"
+      class="import-overlay"
+      :class="{ loading: opening }"
     >
-      <div class="body">
-        <div
-          class="drop-container"
-          :class="{ active: isOver }"
-          @dragenter.prevent="dragOverHandler"
-          @dragover.prevent="dragOverHandler"
-          @dragleave="dragLeaveHandler"
-          @drop.prevent="dropHandler"
-        >
-          <div class="img-wrapper">
-            <img
-              :src="`${importIcon.url}`"
-              alt="import file"
-            >
+      <div
+        v-if="opening"
+        class="import-card import-progress"
+        role="status"
+        aria-live="polite"
+      >
+        <span
+          class="import-spinner"
+          aria-hidden="true"
+        />
+        <div class="import-details">
+          <strong>{{ t('import.opening') }}</strong>
+          <div
+            class="import-name"
+            dir="auto"
+          >
+            {{ opening }}
           </div>
-          <div>{{ t('import.title') }}</div>
-          <p>{{ t('import.description') }}</p>
-        </div>
-        <div class="file-list">
-          <div>.md</div>
-          <div>.html</div>
-          <div>.docx</div>
-          <div>.tex</div>
-          <div>.wiki</div>
         </div>
       </div>
-    </el-dialog>
-  </div>
+      <div
+        v-else
+        class="import-card drop-container"
+      >
+        <img
+          :src="importIconUrl"
+          alt=""
+        >
+        <strong>{{ t('import.title') }}</strong>
+        <p>{{ t('import.description') }}</p>
+        <div class="file-list">
+          <span
+            v-for="ext in extensions"
+            :key="ext"
+          >{{ ext }}</span>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import bus from '@/bus'
-import importIconUrl from '@/assets/icons/import_file.svg?url'
 import { useI18n } from 'vue-i18n'
+import { escapeHTML } from '@muyajs/core'
+import { useEditorStore } from '@/store/editor'
+import notice from '@/services/notification'
+import importIconUrl from '@/assets/icons/import_file.svg?url'
 
 const { t } = useI18n()
-const importIcon = ref({ url: importIconUrl })
-const showImport = ref(false)
-const isOver = ref(false)
+const editor = useEditorStore()
+const extensions = ['.md', '.html', '.docx', '.tex', '.wiki']
+const dragging = ref(false)
+const opening = ref('')
+let queue = Promise.resolve()
 
-const showDialog = (value: unknown) => {
-  const boolean = Boolean(value)
-  if (boolean !== showImport.value) {
-    showImport.value = boolean
+const isDocumentDrop = (transfer: DataTransfer): boolean =>
+  transfer.types.includes('Files') &&
+  !(transfer.items.length === 1 && transfer.items[0]?.type.startsWith('image/'))
+
+const dragOverHandler = (event: DragEvent) => {
+  const transfer = event.dataTransfer
+  if (!transfer?.types.length) return
+  if (isDocumentDrop(transfer)) {
+    event.preventDefault()
+    transfer.dropEffect = 'copy'
+    dragging.value = true
+  } else if (
+    editor.currentFile?.readOnly &&
+    event.target instanceof Element &&
+    event.target.closest('.mu-editor')
+  ) {
+    event.preventDefault()
+    event.stopPropagation()
+  } else if (transfer.types.includes('Files')) {
+    transfer.dropEffect = 'copy'
+  } else if (!transfer.types.includes('text/uri-list')) {
+    event.stopPropagation()
+    transfer.dropEffect = 'none'
   }
 }
 
-const dragOverHandler = () => {
-  isOver.value = true
+const dragLeaveHandler = (event: DragEvent) => {
+  if (!event.relatedTarget) dragging.value = false
 }
 
-const dragLeaveHandler = () => {
-  isOver.value = false
-}
+// Let Chromium commit the spinner before synchronous Markdown rendering starts.
+// Background windows may stop receiving animation frames.
+const afterPaint = (): Promise<void> => new Promise(resolve => {
+  const frame = requestAnimationFrame(() => {
+    clearTimeout(fallback)
+    setTimeout(resolve, 0)
+  })
+  const fallback = setTimeout(() => {
+    cancelAnimationFrame(frame)
+    resolve()
+  }, 100)
+})
 
-const dropHandler = (e: DragEvent) => {
-  const fileList: string[] = []
-  e.preventDefault()
-  if (!e.dataTransfer) return
-  if (e.dataTransfer.files.length > 0) {
-    for (const file of Array.from(e.dataTransfer.files)) {
-      fileList.push(window.electron.webUtils.getPathForFile(file))
+const openFiles = async(paths: string[], name: string) => {
+  opening.value = name
+  try {
+    await afterPaint()
+    const failed = await window.electron.ipcRenderer.invoke('mt::window::drop', paths)
+    if (failed.length) {
+      void notice.notify({
+        title: t('import.failed'),
+        message: escapeHTML(failed.join(', ')),
+        type: 'error'
+      })
     }
-  } else {
-    for (const file of Array.from(e.dataTransfer.items)) {
-      if (file.kind === 'file') {
-        const asFile = file.getAsFile()
-        if (asFile) {
-          fileList.push(window.electron.webUtils.getPathForFile(asFile))
-        }
-      }
-    }
+    await afterPaint()
+  } catch (error) {
+    console.error('Failed to open dropped files', error)
+    void notice.notify({ title: t('import.failed'), message: escapeHTML(name), type: 'error' })
+  } finally {
+    opening.value = ''
   }
-  window.electron.ipcRenderer.send('mt::window::drop', fileList)
+}
+
+const dropHandler = (event: DragEvent) => {
+  dragging.value = false
+  const transfer = event.dataTransfer
+  if (!transfer || !isDocumentDrop(transfer)) return
+  event.preventDefault()
+  event.stopPropagation()
+
+  // Chromium revokes access to dropped files once this event returns.
+  const files = transfer.files.length
+    ? Array.from(transfer.files)
+    : Array.from(transfer.items, item => item.getAsFile()).filter((file): file is File => !!file)
+  const paths = files.map(file => window.electron.webUtils.getPathForFile(file)).filter(Boolean)
+  if (!paths.length) return
+  const name = files.map(file => file.name).join(', ')
+  queue = queue.then(() => openFiles(paths, name))
 }
 
 onMounted(() => {
-  bus.on('importDialog', showDialog)
+  window.addEventListener('dragover', dragOverHandler)
+  window.addEventListener('dragleave', dragLeaveHandler)
+  window.addEventListener('dragend', dragLeaveHandler)
+  window.addEventListener('drop', dropHandler, true)
 })
 
 onBeforeUnmount(() => {
-  bus.off('importDialog', showDialog)
+  window.removeEventListener('dragover', dragOverHandler)
+  window.removeEventListener('dragleave', dragLeaveHandler)
+  window.removeEventListener('dragend', dragLeaveHandler)
+  window.removeEventListener('drop', dropHandler, true)
 })
 </script>
 
 <style scoped>
-.drop-container {
-  border-radius: 5px;
-  color: var(--sideBarColor);
-  border: 1px dashed var(--sideBarTextColor);
-  -webkit-app-region: no-drag;
-  app-region: no-drag;
-  & div,
-  & p {
-    text-align: center;
-  }
-  &.active {
-    border: 1px dashed var(--themeColor);
-    background-color: var(--itemBgColor);
-  }
+.import-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: rgb(0 0 0 / 18%);
+  user-select: none;
 }
-.img-wrapper {
-  width: 50px;
-  height: 70px;
-  margin: 40px auto 0 auto;
-  & img {
-    width: 100%;
-    height: 100%;
-  }
+.import-overlay.loading {
+  background: rgb(0 0 0 / 7%);
+}
+.import-card {
+  color: var(--editorColor);
+  background: var(--floatBgColor);
+  box-shadow: var(--floatShadow);
+  border: 1px solid var(--editorColor10);
+  border-radius: 12px;
+  font-size: 14px;
+  max-width: 80vw;
+}
+.import-progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+}
+.import-details {
+  min-width: 0;
+}
+.import-name {
+  max-width: 320px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--editorColor60);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.import-spinner {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--themeColor20);
+  border-top-color: var(--themeColor);
+  border-radius: 50%;
+  will-change: transform;
+  animation: import-spin 0.8s linear infinite;
+}
+@keyframes import-spin {
+  to { transform: rotate(360deg); }
+}
+.drop-container {
+  text-align: center;
+  padding: 32px;
+  outline: 1px dashed var(--themeColor);
+  outline-offset: -9px;
+}
+.drop-container img {
+  display: block;
+  width: 44px;
+  margin: 0 auto 16px;
+}
+.drop-container p {
+  margin: 6px 0 20px;
+  color: var(--editorColor60);
 }
 .file-list {
-  margin-top: 20px;
   display: flex;
-  justify-content: space-between;
-  & div {
-    width: 70px;
-    height: 70px;
-    border: 1px solid var(--sideBarTextColor);
-    border-radius: 3px;
-    text-align: center;
-    font-size: 18px;
-    line-height: 70px;
-    color: var(--sideBarTitleColor);
-  }
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.file-list span {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--themeColor10);
 }
 </style>

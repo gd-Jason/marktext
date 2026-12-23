@@ -405,6 +405,8 @@
     "newFile": "新建文件"
   },
   "import": {
+    "opening": "正在打开文件…",
+    "failed": "无法打开文件",
     "title": "导入或打开",
     "description": "拖放到这里将您的内容导入 MarkText"
   },

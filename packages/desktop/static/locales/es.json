@@ -405,6 +405,8 @@
     "newFile": "Nuevo Archivo"
   },
   "import": {
+    "opening": "Abriendo archivos…",
+    "failed": "No se pudieron abrir los archivos",
     "title": "Importar o Abrir",
     "description": "Arrastra aquí para obtener tu contenido en MarkText"
   },

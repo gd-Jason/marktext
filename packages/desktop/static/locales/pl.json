@@ -405,6 +405,8 @@
     "newFile": "Nowy plik"
   },
   "import": {
+    "opening": "Otwieranie plików…",
+    "failed": "Nie można otworzyć plików",
     "title": "Importuj lub otwórz",
     "description": "Upuść tutaj pliki, aby je otworzyć lub zaimportować."
   },

@@ -36,6 +36,7 @@ export type SaveDocumentResult =
 import type { StateIpcInvokeChannels, StateIpcMainEvents } from './applicationState'
 
 export interface IpcInvokeChannels extends StateIpcInvokeChannels {
+  'mt::window::drop': { args: [paths: string[]]; ret: string[] }
   'mt::get-recently-used-documents': { args: []; ret: RecentDocument[] }
   'mt::project-remove-root': { args: [key: string]; ret: boolean }
   'mt::project-retry-root': { args: [key: string]; ret: boolean }
@@ -187,7 +188,6 @@ export interface IpcSendChannels {
   'mt::window-initialized': []
   'mt::window-tab-closed': [pathname: string]
   'mt::window-toggle-always-on-top': []
-  'mt::window::drop': [payload: unknown]
   'screen-capture': [payload: unknown]
   'set-image-folder-path': [path: string]
   'set-user-preference': [partial: unknown]

@@ -10,7 +10,7 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { EOL, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expectNoRendererErrors, launchElectron, typeIntoEditor, waitForEditor } from './helpers'
 
@@ -82,6 +82,7 @@ for (const outcome of ['prompt-cancel', 'native-cancel', 'saved', 'failed', 'cop
       await waitForEditor(page)
       await typeIntoEditor(page, 'Draft')
       const original = await markdown(page)
+      const savedDraft = original.replaceAll('\n', EOL)
       await app.evaluate(
         ({ dialog }, { outcome, document, blocked }) => {
           dialog.showSaveDialog = async() => ({
@@ -99,6 +100,7 @@ for (const outcome of ['prompt-cancel', 'native-cancel', 'saved', 'failed', 'cop
       await dropImage(page, source)
       const prompt = page.locator('.el-message-box')
       await expect(prompt).toBeVisible()
+      await expect(page.locator('.import-overlay')).toHaveCount(0)
       await expect(prompt).toContainText(
         'Canceling will store the image in the global image directory.'
       )
@@ -113,19 +115,21 @@ for (const outcome of ['prompt-cancel', 'native-cancel', 'saved', 'failed', 'cop
         await expect(page.locator(outcome === 'failed' ? '.editor-notifications' : '.mt-notification')).toBeVisible()
         expect(await markdown(page)).toBe(original)
         expect(readdirSync(globalImages)).toEqual([])
-        if (outcome === 'copy-failed') expect(readFileSync(document, 'utf8')).toBe(original)
+        if (outcome === 'copy-failed') expect(readFileSync(document, 'utf8')).toBe(savedDraft)
       } else {
         await expect(page.locator('.editor-component .mu-image-success')).toHaveCount(1)
         const inserted = await markdown(page)
         expect(inserted).not.toContain('loading-')
+        const folder = outcome === 'saved' ? 'demo.assets' : globalImages
+        const savedImages = readdirSync(outcome === 'saved' ? join(root, folder) : folder)
+        expect(savedImages).toHaveLength(1)
+        // Markdown escapes Windows separators in image destinations.
+        const destination = join(folder, ...savedImages).replaceAll('\\', '\\\\')
+        expect(decodeURIComponent(inserted)).toContain('](' + destination + ')')
         if (outcome === 'saved') {
-          expect(readFileSync(document, 'utf8')).toBe(original)
-          expect(inserted).toContain('demo.assets/')
-          expect(readdirSync(join(root, 'demo.assets'))).toHaveLength(1)
+          expect(readFileSync(document, 'utf8')).toBe(savedDraft)
           expect(readdirSync(globalImages)).toEqual([])
         } else {
-          expect(inserted).toContain(globalImages)
-          expect(readdirSync(globalImages)).toHaveLength(1)
           expect(existsSync(document)).toBe(false)
         }
         await expect(page.locator('.title-bar .title .save-dot')).toHaveClass(/show/)

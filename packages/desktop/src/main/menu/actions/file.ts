@@ -1,5 +1,5 @@
 
-import { stat } from 'fs/promises'
+import { lstat, realpath, stat } from 'fs/promises'
 import path from 'path'
 import {
   BrowserWindow,
@@ -15,6 +15,7 @@ import log from 'electron-log'
 import { isDirectory, isFile } from 'common/filesystem'
 import {
   MARKDOWN_EXTENSIONS,
+  hasMarkdownExtension,
   isDangerousExecutableFile,
   isMarkdownFile
 } from 'common/filesystem/paths'
@@ -312,28 +313,44 @@ ipcMain.on('mt::response-pandoc-export', handlePandocExport as Parameters<typeof
 
 ipcMain.on('mt::response-print', handleResponseForPrint as Parameters<typeof ipcMain.on>[1])
 
-ipcMain.on('mt::window::drop', async(e, fileList: string[]) => {
-  const win = BrowserWindow.fromWebContents(e.sender)
-  if (!win) {
-    return
-  }
-  for (const file of fileList) {
-    if (isMarkdownFile(file)) {
-      openFileOrFolder(win, file)
-      continue
-    }
+type DroppedDocument = { filePath: string } | { markdown: string }
 
-    if (PANDOC_EXTENSIONS.some((ext: string) => file.endsWith(ext))) {
-      const existsPandoc = await pandoc.exists()
-      if (!existsPandoc) {
-        noticePandocNotFound(win)
-      } else {
-        openPandocFile(win.id, file)
+export const openDroppedFiles = async(
+  win: BrowserWindow,
+  paths: string[],
+  open: (document: DroppedDocument) => Promise<void>
+): Promise<string[]> => {
+  const failed: string[] = []
+  for (const file of new Set(paths)) {
+    if (win.isDestroyed()) break
+    try {
+      const entry = await lstat(file)
+      const filePath = entry.isSymbolicLink() ? await realpath(file) : path.resolve(file)
+      const target = entry.isSymbolicLink() ? await stat(filePath) : entry
+      if (!target.isFile()) {
+        failed.push(path.basename(file))
+        continue
       }
-      break
+      if (hasMarkdownExtension(filePath)) {
+        await open({ filePath })
+      } else if (PANDOC_EXTENSIONS.includes(path.extname(file).slice(1).toLowerCase())) {
+        const available = await pandoc.exists()
+        if (!available) {
+          noticePandocNotFound(win)
+          continue
+        }
+        const markdown = await pandoc(file, 'markdown')
+        await open({ markdown })
+      } else {
+        failed.push(path.basename(file))
+      }
+    } catch (error) {
+      log.error('Unable to open dropped file', error)
+      failed.push(path.basename(file))
     }
   }
-})
+  return failed
+}
 
 interface RenamePayload {
   id: string

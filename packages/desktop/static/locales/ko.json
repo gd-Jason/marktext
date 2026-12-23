@@ -405,6 +405,8 @@
     "newFile": "새 파일"
   },
   "import": {
+    "opening": "파일 여는 중…",
+    "failed": "파일을 열 수 없습니다",
     "title": "가져오기 또는 열기",
     "description": "여기에 드롭하여 MarkText로 가져오세요"
   },

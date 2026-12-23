@@ -405,6 +405,8 @@
     "newFile": "Neue Datei"
   },
   "import": {
+    "opening": "Dateien werden geöffnet…",
+    "failed": "Dateien konnten nicht geöffnet werden",
     "title": "Importieren oder öffnen",
     "description": "Hier hineinziehen, um Ihren Inhalt in MarkText zu importieren"
   },

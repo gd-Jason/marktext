@@ -405,6 +405,8 @@
     "newFile": "Yeni Dosya"
   },
   "import": {
+    "opening": "Dosyalar açılıyor…",
+    "failed": "Dosyalar açılamadı",
     "title": "İçe Aktar veya Aç",
     "description": "İçeriklerinizi MarkText'e almak için buraya bırakın"
   },

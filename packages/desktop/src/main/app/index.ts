@@ -13,6 +13,7 @@ import { normalizeAndResolvePath } from '../filesystem'
 import { normalizeCliMarkdownPath, normalizeMarkdownPath } from '../filesystem/markdown'
 import { confirmAndTrashItem } from '../filesystem/trash'
 import { registerKeyboardListeners } from '../keyboard'
+import { openDroppedFiles } from '../menu/actions/file'
 import { selectTheme } from '../menu/actions/theme'
 import { dockMenu } from '../menu/templates'
 import registerSpellcheckerListeners from '../spellchecker'
@@ -590,6 +591,26 @@ class App {
 
     onInternalChannel('app-create-settings-window', (category?: string) => {
       this._openSettingsWindow(category)
+    })
+
+    ipcMain.handle('mt::window::drop', async(event, paths: string[]) => {
+      const editor = this._windowManager.getEditorForWebContents(event.sender)
+      if (!editor?.browserWindow) return []
+      const openInNewWindow = this._accessor.preferences.getItem<boolean>('openFilesInNewWindow')
+      const host = this._accessor.sessionHost
+      return openDroppedFiles(editor.browserWindow, paths, async document => {
+        if (event.sender.isDestroyed()) return
+        if (openInNewWindow) {
+          const destination = 'filePath' in document
+            ? this._createEditorWindow(null, [document.filePath])
+            : this._createEditorWindow(null, [], [document.markdown])
+          await destination.sessionReady
+        } else if ('filePath' in document) {
+          await host.openFile(editor, document.filePath, {}, true)
+        } else {
+          await host.newDocument(editor.sessionStateId, '', document.markdown)
+        }
+      })
     })
 
     onInternalChannel(

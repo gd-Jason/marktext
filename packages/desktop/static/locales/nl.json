@@ -405,6 +405,8 @@
     "newFile": "Nieuw bestand"
   },
   "import": {
+    "opening": "Bestanden openen…",
+    "failed": "Kan bestanden niet openen",
     "title": "Importeren of openen",
     "description": "Sleep hier om je bestanden in MarkText te openen"
   },
