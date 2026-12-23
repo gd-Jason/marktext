@@ -54,6 +54,10 @@ export const toggleSidebar = (win: Win): void => {
   toggleLayout(win, 'showSideBar')
 }
 
+export const toggleQuickBar = (win: Win): void => {
+  toggleLayout(win, 'showQuickBar')
+}
+
 export const toggleTabBar = (win: Win): void => {
   toggleLayout(win, 'showTabBar')
 }
@@ -83,6 +87,7 @@ export const loadViewCommands = (commandManager: CommandManager): void => {
   commandManager.add(COMMANDS.VIEW_FORCE_RELOAD_IMAGES, reloadImageCache)
   commandManager.add(COMMANDS.VIEW_SOURCE_CODE_MODE, toggleSourceCodeMode)
   commandManager.add(COMMANDS.VIEW_TOGGLE_SIDEBAR, toggleSidebar)
+  commandManager.add(COMMANDS.VIEW_TOGGLE_QUICKBAR, toggleQuickBar)
   commandManager.add(COMMANDS.VIEW_TOGGLE_TABBAR, toggleTabBar)
   commandManager.add(COMMANDS.VIEW_TOGGLE_TOC, showTableOfContents)
   for (const id of [COMMANDS.VIEW_OUTLINE_COLLAPSE_ALL, COMMANDS.VIEW_OUTLINE_EXPAND_ALL]) {
@@ -128,6 +133,9 @@ export const viewLayoutChanged = (
         break
       case 'showSideBar':
         changeMenuByName('sideBarMenuItem', value)
+        break
+      case 'showQuickBar':
+        changeMenuByName('quickBarMenuItem', value)
         break
       case 'showTabBar':
         changeMenuByName('tabBarMenuItem', value)

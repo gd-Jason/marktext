@@ -119,6 +119,8 @@
       "toggleSidebar": "Basculer la barre latérale",
       "toggleTabbar": "Basculer la barre d'onglets",
       "commandPalette": "Palette de commandes",
+      "quickBar": "Barre d’accès rapide",
+      "quickBarMore": "Plus d’options de modification",
       "sourceCodeMode": "Mode code source",
       "typewriterMode": "Mode machine à écrire",
       "focusMode": "Mode focus",

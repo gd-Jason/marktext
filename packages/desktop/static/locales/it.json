@@ -119,6 +119,8 @@
       "toggleSidebar": "Mostra/nascondi barra laterale",
       "toggleTabbar": "Mostra/nascondi barra delle schede",
       "commandPalette": "Elenco dei comandi",
+      "quickBar": "Barra di accesso rapido",
+      "quickBarMore": "Altre opzioni di modifica",
       "sourceCodeMode": "Modalità codice sorgente",
       "typewriterMode": "Modalità macchina da scrivere",
       "focusMode": "Modalità focalizzata",

@@ -38,6 +38,7 @@ describe('window-owned layout', () => {
     }
     preferred.outline = { visible: false, position: 'right', preferredWidthPx: 390 }
     preferred.tabBar.visible = true
+    preferred.quickBar.visible = false
     preferred.modes = { sourceCode: true, focus: true, typewriter: true }
     const changed = vi.fn()
     first.INITIALIZE_WINDOW_LAYOUT(preferred, changed)

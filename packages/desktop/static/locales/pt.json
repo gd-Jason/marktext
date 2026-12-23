@@ -119,6 +119,8 @@
       "toggleSidebar": "Alternar Barra Lateral",
       "toggleTabbar": "Alternar Barra de Abas",
       "commandPalette": "Paleta de Comandos",
+      "quickBar": "Barra de acesso rápido",
+      "quickBarMore": "Mais opções de edição",
       "sourceCodeMode": "Modo Código Fonte",
       "typewriterMode": "Modo Máquina de Escrever",
       "focusMode": "Modo Foco",

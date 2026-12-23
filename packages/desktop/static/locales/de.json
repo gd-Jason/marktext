@@ -119,6 +119,8 @@
       "toggleSidebar": "Seitenleiste umschalten",
       "toggleTabbar": "Tab-Leiste umschalten",
       "commandPalette": "Befehlspalette",
+      "quickBar": "Schnellzugriffsleiste",
+      "quickBarMore": "Weitere Bearbeitungsoptionen",
       "sourceCodeMode": "Quellcode-Modus",
       "typewriterMode": "Schreibmaschinen-Modus",
       "focusMode": "Fokus-Modus",

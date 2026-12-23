@@ -91,6 +91,7 @@ const keybindings: Map<string, string> = new Map([
   ['view.split-mode', 'Command+Option+P'],
   ['view.toggle-sidebar', 'Command+J'],
   ['view.toggle-toc', 'Command+K'],
+  ['view.toggle-quickbar', ''],
   ['view.toggle-tabbar', 'Command+Option+B'],
   ['view.toggle-dev-tools', 'Command+Option+I'],
   ['view.dev-reload', 'Command+Option+R'],

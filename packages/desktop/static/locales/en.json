@@ -119,6 +119,8 @@
       "toggleSidebar": "Toggle Sidebar",
       "toggleTabbar": "Toggle Tabbar",
       "commandPalette": "Command Palette",
+      "quickBar": "Quick Toolbar",
+      "quickBarMore": "More editing options",
       "sourceCodeMode": "Source Code Mode",
       "typewriterMode": "Typewriter Mode",
       "focusMode": "Focus Mode",

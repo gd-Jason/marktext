@@ -175,6 +175,7 @@ export interface IpcSendChannels {
   'mt::update-line-ending-menu': [windowId: number, lineEnding: LineEnding]
   'mt::update-sidebar-menu': [windowId: number, visible: boolean]
   'mt::view-layout-changed': [windowId: number, layout: unknown]
+  'mt::win::clipboard-action': [action: 'cut' | 'copy' | 'paste']
   'mt::win::close': []
   'mt::win::maximize': []
   'mt::win::minimize': []

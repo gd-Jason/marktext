@@ -15,6 +15,7 @@ export const createDefaultLayout = (
   },
   outline: { visible: true, position: preferences.tocPosition, preferredWidthPx: 220 },
   tabBar: { visible: false },
+  quickBar: { visible: true },
   modes: { sourceCode: preferences.sourceCodeModeEnabled, focus: false, typewriter: false }
 })
 

@@ -119,6 +119,8 @@
       "toggleSidebar": "サイドバーの切り替え",
       "toggleTabbar": "タブバーの切り替え",
       "commandPalette": "コマンドパレット",
+      "quickBar": "クイックツールバー",
+      "quickBarMore": "その他の編集操作",
       "sourceCodeMode": "ソースコードモード",
       "typewriterMode": "タイプライターモード",
       "focusMode": "フォーカスモード",

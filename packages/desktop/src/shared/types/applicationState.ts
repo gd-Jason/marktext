@@ -64,6 +64,7 @@ export interface WindowLayoutState {
     preferredWidthPx: number
   }
   tabBar: { visible: boolean }
+  quickBar: { visible: boolean }
   // Store intent before focus/read-only modes temporarily suppress UI elements.
   modes: { sourceCode: boolean; splitMode?: boolean; focus: boolean; typewriter: boolean }
 }

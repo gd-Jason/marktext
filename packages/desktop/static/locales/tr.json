@@ -119,6 +119,8 @@
       "toggleSidebar": "Kenar Çubuğunu Aç/Kapat",
       "toggleTabbar": "Sekme Çubuğunu Aç/Kapat",
       "commandPalette": "Komut Paleti",
+      "quickBar": "Hızlı erişim araç çubuğu",
+      "quickBarMore": "Diğer düzenleme seçenekleri",
       "sourceCodeMode": "Kaynak Kod Modu",
       "typewriterMode": "Daktilo Modu",
       "focusMode": "Odak Modu",

@@ -136,6 +136,8 @@ export interface EditorState {
   // Heading the cursor is inside, for the TOC highlight; null above the first.
   activeHeadingSlug: string | null
   selectionWordCount: FileWordCount | null
+  selectionMenu: ApplicationMenuState | null
+  selectionFormats: Record<string, boolean>
 }
 
 const autoSaveTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -159,6 +161,8 @@ export const useEditorStore = defineStore('editor', {
     listToc: [], // Used for equal check and for searching for the correct github-slug to jump to
     toc: [],
     activeHeadingSlug: null,
+    selectionMenu: null,
+    selectionFormats: {},
     selectionWordCount: null
   }),
 
@@ -669,6 +673,8 @@ export const useEditorStore = defineStore('editor', {
         window.DIRNAME = pathname ? window.path.dirname(pathname) : ''
         this.currentFile = currentFile
         applyReadOnly(currentFile.readOnly)
+        this.selectionMenu = null
+        this.selectionFormats = {}
         this.selectionWordCount = null
         didUpdateCurrentFile = true
         // Slugs belong to the old document; the next selection-change re-seeds.
@@ -1194,11 +1200,9 @@ export const useEditorStore = defineStore('editor', {
       }
 
       const { windowId } = window.marktext?.env ?? { windowId: -1 }
-      window.electron.ipcRenderer.send(
-        'mt::editor-selection-changed',
-        windowId,
-        createApplicationMenuState(changes)
-      )
+      const state = createApplicationMenuState(changes)
+      this.selectionMenu = state
+      window.electron.ipcRenderer.send('mt::editor-selection-changed', windowId, state)
     },
 
     // Persist the caret for a tab without the heavy content-change pipeline. A
@@ -1218,11 +1222,9 @@ export const useEditorStore = defineStore('editor', {
 
     SELECTION_FORMATS(formats: SelectionFormat[]): void {
       const { windowId } = window.marktext?.env ?? { windowId: -1 }
-      window.electron.ipcRenderer.send(
-        'mt::update-format-menu',
-        windowId,
-        createSelectionFormatState(formats)
-      )
+      const state = createSelectionFormatState(formats)
+      this.selectionFormats = state
+      window.electron.ipcRenderer.send('mt::update-format-menu', windowId, state)
     },
 
     EXPORT({ type, content, pageOptions }: ExportPayload): void {

@@ -13,6 +13,16 @@ export default function(keybindings: Keybindings): MenuItemConstructorOptions {
       }
     },
     {
+      id: 'quickBarMenuItem',
+      label: t('menu.view.quickBar'),
+      type: 'checkbox',
+      checked: true,
+      accelerator: keybindings.getAccelerator('view.toggle-quickbar') ?? undefined,
+      click(_item, focusedWindow) {
+        actions.toggleQuickBar(focusedWindow as BrowserWindow | undefined)
+      }
+    },
+    {
       type: 'separator'
     },
     {

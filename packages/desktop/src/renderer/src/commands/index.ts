@@ -608,6 +608,10 @@ const commands: CommandDescriptor[] = [
     execute: () => bus.emit('outline:set-all-expanded', true)
   },
   {
+    id: 'view.toggle-quickbar',
+    execute: () => bus.emit('view:toggle-layout-entry', 'showQuickBar')
+  },
+  {
     id: 'view.toggle-tabbar',
     execute: async() => {
       bus.emit('view:toggle-layout-entry', 'showTabBar')

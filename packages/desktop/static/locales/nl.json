@@ -119,6 +119,8 @@
       "toggleSidebar": "Zijbalk in-/uitschakelen",
       "toggleTabbar": "Tabbalk in-/uitschakelen",
       "commandPalette": "Opdrachtpalet",
+      "quickBar": "Werkbalk voor snelle toegang",
+      "quickBarMore": "Meer bewerkingsopties",
       "sourceCodeMode": "Broncodeweergave",
       "typewriterMode": "Typemachinestand",
       "focusMode": "Focusstand",

@@ -4,6 +4,11 @@
     :style="{ 'max-width': `calc(100vw - ${effectiveSideBarWidth}px)`, '--editor-min-width': `${MIN_EDITOR_WIDTH}px` }"
   >
     <tabs v-show="showTabBar" />
+    <quick-bar
+      v-if="showQuickBar"
+      :source="sourceCode ? sourceEditor?.getEditor() : null"
+      :source-mode="sourceCode"
+    />
     <div class="container">
       <document-outline />
       <div
@@ -19,6 +24,7 @@
         />
         <source-code
           v-if="sourceCode"
+          ref="sourceEditor"
           v-slot="{ source }"
           :markdown="markdown"
           :muya-index-cursor="muyaIndexCursor"
@@ -47,6 +53,7 @@ import DocumentOutline from './outline.vue'
 import Tabs from './tabs.vue'
 import Editor from './editor.vue'
 import SourceCode from './sourceCode.vue'
+import QuickBar from '../quickBar/index.vue'
 import SplitPreview from '../splitMode/SplitPreview.vue'
 import TabNotifications from './notifications.vue'
 
@@ -61,9 +68,10 @@ defineProps<{
   platform: string
 }>()
 
+const sourceEditor = useTemplateRef<InstanceType<typeof SourceCode>>('sourceEditor')
 const renderedEditor = useTemplateRef<InstanceType<typeof Editor>>('renderedEditor')
 const { splitMode } = storeToRefs(usePreferencesStore())
-const { effectiveSideBarWidth } = storeToRefs(useLayoutStore())
+const { effectiveSideBarWidth, showQuickBar } = storeToRefs(useLayoutStore())
 </script>
 
 <style scoped>

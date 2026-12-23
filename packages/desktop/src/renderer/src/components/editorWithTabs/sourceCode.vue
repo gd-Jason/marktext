@@ -51,6 +51,7 @@ const preferencesStore = usePreferencesStore()
 const sourceCodeContainer = ref<HTMLDivElement | null>(null)
 
 const editor = shallowRef<CodeMirror.Editor | null>(null)
+defineExpose({ getEditor: () => editor.value })
 const viewDestroyed = ref(false)
 const tabId = ref<string | null>(null)
 let scrollContainer: HTMLElement | undefined

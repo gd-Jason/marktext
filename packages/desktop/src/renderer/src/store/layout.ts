@@ -9,6 +9,7 @@ interface LayoutPartial {
   rightColumn?: string
   showSideBar?: boolean
   showTabBar?: boolean
+  showQuickBar?: boolean
   sideBarWidth?: number | string
 }
 
@@ -34,6 +35,7 @@ export const useLayoutStore = defineStore('layout', () => {
   const rightColumn = ref(defaultLayout.sidebar.activeView)
   const showSideBar = ref(defaultLayout.sidebar.visible)
   const showTabBar = ref(defaultLayout.tabBar.visible)
+  const showQuickBar = ref(defaultLayout.quickBar.visible)
   const sideBarWidth = ref(defaultLayout.sidebar.preferredWidthPx)
   const viewportWidth = ref(window.innerWidth)
   const updateViewport = (): void => {
@@ -56,14 +58,16 @@ export const useLayoutStore = defineStore('layout', () => {
       rightColumn.value = layout.rightColumn === 'search' ? 'search' : 'files'
     if (layout.showSideBar !== undefined) showSideBar.value = !!layout.showSideBar
     if (layout.showTabBar !== undefined) showTabBar.value = !!layout.showTabBar
+    if (layout.showQuickBar !== undefined) showQuickBar.value = !!layout.showQuickBar
     if (layout.sideBarWidth !== undefined)
       sideBarWidth.value = normalizeSideBarWidth(layout.sideBarWidth)
   }
 
-  function TOGGLE_LAYOUT_ENTRY(entryName: 'showSideBar' | 'showTabBar' | 'showToc'): void {
+  function TOGGLE_LAYOUT_ENTRY(entryName: unknown): void {
     if (entryName === 'showToc') outlineVisible.value = !outlineVisible.value
     else if (entryName === 'showSideBar') showSideBar.value = !showSideBar.value
-    else showTabBar.value = !showTabBar.value
+    else if (entryName === 'showQuickBar') showQuickBar.value = !showQuickBar.value
+    else if (entryName === 'showTabBar') showTabBar.value = !showTabBar.value
   }
 
   function SET_SIDE_BAR_WIDTH(
@@ -88,22 +92,13 @@ export const useLayoutStore = defineStore('layout', () => {
     })
 
     window.electron.ipcRenderer.on('mt::toggle-view-layout-entry', (_e, entryName) => {
-      TOGGLE_LAYOUT_ENTRY(entryName as 'showSideBar' | 'showTabBar' | 'showToc')
+      TOGGLE_LAYOUT_ENTRY(entryName)
       DISPATCH_LAYOUT_MENU_ITEMS()
     })
 
     bus.on('view:toggle-layout-entry', (entryName: unknown) => {
-      const name = entryName as 'showSideBar' | 'showTabBar' | 'showToc'
-      TOGGLE_LAYOUT_ENTRY(name)
-      const { windowId } = window.marktext?.env ?? {}
-      window.electron.ipcRenderer.send('mt::view-layout-changed', Number(windowId), {
-        [name]:
-          name === 'showSideBar'
-            ? showSideBar.value
-            : name === 'showToc'
-              ? showToc.value
-              : showTabBar.value
-      })
+      TOGGLE_LAYOUT_ENTRY(entryName)
+      DISPATCH_LAYOUT_MENU_ITEMS()
     })
   }
 
@@ -112,6 +107,7 @@ export const useLayoutStore = defineStore('layout', () => {
     window.electron.ipcRenderer.send('mt::view-layout-changed', Number(windowId), {
       showToc: showToc.value,
       showTabBar: showTabBar.value,
+      showQuickBar: showQuickBar.value,
       showSideBar: showSideBar.value
     })
   }
@@ -123,6 +119,7 @@ export const useLayoutStore = defineStore('layout', () => {
     rightColumn.value = state.sidebar.activeView
     sideBarWidth.value = normalizeSideBarWidth(state.sidebar.preferredWidthPx)
     showTabBar.value = state.tabBar.visible
+    showQuickBar.value = state.quickBar?.visible ?? defaultLayout.quickBar.visible
     outlineVisible.value = state.outline.visible
     outlinePosition.value = state.outline.position
     outlineWidth.value = state.outline.preferredWidthPx
@@ -153,6 +150,7 @@ export const useLayoutStore = defineStore('layout', () => {
         preferredWidthPx: outlineWidth.value
       },
       tabBar: { visible: showTabBar.value },
+      quickBar: { visible: showQuickBar.value },
       modes: {
         sourceCode: preferencesStore.sourceCode,
         ...(preferencesStore.splitMode ? { splitMode: true } : {}),
@@ -177,6 +175,7 @@ export const useLayoutStore = defineStore('layout', () => {
       rightColumn.value,
       showSideBar.value,
       showTabBar.value,
+      showQuickBar.value,
       sideBarWidth.value,
       outlineVisible.value,
       outlinePosition.value,
@@ -216,6 +215,7 @@ export const useLayoutStore = defineStore('layout', () => {
     rightColumn,
     showSideBar,
     showTabBar,
+    showQuickBar,
     sideBarWidth,
     effectiveSideBarWidth,
     SET_LAYOUT,

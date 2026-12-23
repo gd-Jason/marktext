@@ -48,6 +48,11 @@ const buildMenu = (template: MenuTemplate | undefined, windowId: number): Menu =
 }
 
 export const registerWindowHandlers = (): void => {
+  ipcMain.on('mt::win::clipboard-action', (event, action: unknown) => {
+    if (action === 'cut' || action === 'copy' || action === 'paste') {
+      event.sender[action]()
+    }
+  })
   ipcMain.on('mt::win::minimize', (event) => {
     const win = windowFromEvent(event)
     if (win) win.minimize()

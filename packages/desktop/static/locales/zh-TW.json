@@ -119,6 +119,8 @@
       "toggleSidebar": "切換側邊欄",
       "toggleTabbar": "切換標籤欄",
       "commandPalette": "命令面板",
+      "quickBar": "快捷列",
+      "quickBarMore": "更多編輯操作",
       "sourceCodeMode": "原始碼模式",
       "typewriterMode": "打字機模式",
       "focusMode": "專注模式",

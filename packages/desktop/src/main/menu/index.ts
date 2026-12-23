@@ -499,6 +499,7 @@ const restoreViewMenu = (previous: Menu, rebuilt: Menu): void => {
     focus: checked('focusModeMenuItem'),
     showSideBar: checked('sideBarMenuItem'),
     showTabBar: checked('tabBarMenuItem'),
+    showQuickBar: checked('quickBarMenuItem'),
     showToc: checked('tocMenuItem')
   })
 }
