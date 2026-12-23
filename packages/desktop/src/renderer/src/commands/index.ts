@@ -588,6 +588,12 @@ const commands: CommandDescriptor[] = [
     }
   },
   {
+    id: 'view.split-mode',
+    execute: async() => {
+      bus.emit('view:toggle-view-entry', 'splitMode')
+    }
+  },
+  {
     id: 'view.toggle-sidebar',
     execute: async() => {
       bus.emit('view:toggle-layout-entry', 'showSideBar')

@@ -119,6 +119,7 @@ export interface PreferencesState {
   typewriter: boolean
   focus: boolean
   sourceCode: boolean
+  splitMode: boolean
 
   imageFolderPath: string
   webImages: unknown[]
@@ -245,7 +246,8 @@ export const usePreferencesStore = defineStore('preferences', {
     // Edit modes of the current window (not part of persistent settings)
     typewriter: false, // typewriter mode
     focus: false,
-    sourceCode: false, // source code mode
+    sourceCode: false,
+    splitMode: false,
 
     imageFolderPath: '',
     webImages: [],
@@ -255,7 +257,8 @@ export const usePreferencesStore = defineStore('preferences', {
   }),
 
   getters: {
-    getAll: (state): PreferencesState => state
+    getAll: (state): PreferencesState => state,
+    usesSource: (state): boolean => state.sourceCode || state.splitMode
   },
 
   actions: {
@@ -285,11 +288,18 @@ export const usePreferencesStore = defineStore('preferences', {
     TOGGLE_VIEW_MODE(entryName: keyof PreferencesState | string): void {
       if (
         (useEditorStore().currentFile?.readOnly || useEditorStore().currentFile?.modeChanging) &&
-        ['sourceCode', 'typewriter', 'focus'].includes(entryName)
+        ['sourceCode', 'splitMode', 'typewriter', 'focus'].includes(entryName)
       )
         return
-      const target = this as unknown as Record<string, unknown>
-      target[entryName as string] = !target[entryName as string]
+      if (entryName === 'sourceCode' && this.splitMode) {
+        // Keep CodeMirror mounted when widening the source pane.
+        this.sourceCode = true
+        this.splitMode = false
+      } else {
+        const target = this as unknown as Record<string, unknown>
+        target[entryName] = !target[entryName]
+      }
+      this.DISPATCH_EDITOR_VIEW_STATE()
     },
 
     ASK_FOR_USER_PREFERENCE(): void {
@@ -325,22 +335,19 @@ export const usePreferencesStore = defineStore('preferences', {
       })
       window.electron.ipcRenderer.on('mt::toggle-view-mode-entry', (_event, entryName) => {
         this.TOGGLE_VIEW_MODE(entryName)
-        const target = this as unknown as Record<string, unknown>
-        this.DISPATCH_EDITOR_VIEW_STATE({ [entryName]: target[entryName] })
       })
     },
 
     // Notify main so native menus use the updated preferences.
     LISTEN_TOGGLE_VIEW(): void {
       bus.on('view:toggle-view-entry', (entryName) => {
-        const name = entryName as string
-        this.TOGGLE_VIEW_MODE(name)
-        const target = this as unknown as Record<string, unknown>
-        this.DISPATCH_EDITOR_VIEW_STATE({ [name]: target[name] })
+        this.TOGGLE_VIEW_MODE(entryName as string)
       })
     },
 
-    DISPATCH_EDITOR_VIEW_STATE(viewState: Record<string, unknown>): void {
+    DISPATCH_EDITOR_VIEW_STATE(): void {
+      const { sourceCode, splitMode, focus, typewriter } = this
+      const viewState = { sourceCode, splitMode, focus, typewriter }
       const { windowId } = window.marktext?.env ?? { windowId: -1 }
       window.electron.ipcRenderer.send('mt::view-layout-changed', windowId, viewState)
     }

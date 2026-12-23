@@ -221,11 +221,7 @@ class AppMenu {
       const { menu: newMenu } = this._buildEditorMenu(recentUsedDocuments)
       if (!newMenu) return
 
-      updateMenuItem(oldMenu, newMenu, 'sourceCodeModeMenuItem')
-      updateMenuItem(oldMenu, newMenu, 'typewriterModeMenuItem')
-      updateMenuItem(oldMenu, newMenu, 'focusModeMenuItem')
-      updateMenuItem(oldMenu, newMenu, 'sideBarMenuItem')
-      updateMenuItem(oldMenu, newMenu, 'tabBarMenuItem')
+      restoreViewMenu(oldMenu, newMenu)
 
       value.menu = newMenu
     })
@@ -245,11 +241,7 @@ class AppMenu {
         const { menu: rebuilt } = this._buildEditorMenu(recentUsedDocuments)
         if (!rebuilt) return
 
-        updateMenuItem(oldMenu, rebuilt, 'sourceCodeModeMenuItem')
-        updateMenuItem(oldMenu, rebuilt, 'typewriterModeMenuItem')
-        updateMenuItem(oldMenu, rebuilt, 'focusModeMenuItem')
-        updateMenuItem(oldMenu, rebuilt, 'sideBarMenuItem')
-        updateMenuItem(oldMenu, rebuilt, 'tabBarMenuItem')
+        restoreViewMenu(oldMenu, rebuilt)
         newMenu = rebuilt
       } else if (type === MenuType.SETTINGS) {
         newMenu = this._buildSettingMenu().menu
@@ -498,12 +490,17 @@ class AppMenu {
   }
 }
 
-const updateMenuItem = (oldMenus: Menu, newMenus: Menu, id: string): void => {
-  const oldItem = oldMenus.getMenuItemById(id)
-  const newItem = newMenus.getMenuItemById(id)
-  if (oldItem && newItem) {
-    newItem.checked = oldItem.checked
-  }
+const restoreViewMenu = (previous: Menu, rebuilt: Menu): void => {
+  const checked = (id: string) => previous.getMenuItemById(id)?.checked ?? false
+  viewLayoutChanged(rebuilt, {
+    sourceCode: checked('sourceCodeModeMenuItem'),
+    splitMode: checked('splitModeMenuItem'),
+    typewriter: checked('typewriterModeMenuItem'),
+    focus: checked('focusModeMenuItem'),
+    showSideBar: checked('sideBarMenuItem'),
+    showTabBar: checked('tabBarMenuItem'),
+    showToc: checked('tocMenuItem')
+  })
 }
 
 

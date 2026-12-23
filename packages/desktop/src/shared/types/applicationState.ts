@@ -65,7 +65,7 @@ export interface WindowLayoutState {
   }
   tabBar: { visible: boolean }
   // Store intent before focus/read-only modes temporarily suppress UI elements.
-  modes: { sourceCode: boolean; focus: boolean; typewriter: boolean }
+  modes: { sourceCode: boolean; splitMode?: boolean; focus: boolean; typewriter: boolean }
 }
 
 /** Folder folding owned by one workspace root. */

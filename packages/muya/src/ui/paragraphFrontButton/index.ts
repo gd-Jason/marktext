@@ -127,6 +127,7 @@ export class ParagraphFrontButton {
             const outMostElement = els.find(
                 ele =>
                     ele[BLOCK_DOM_PROPERTY]
+                    && this.muya.domNode.contains(ele)
                     && (ele[BLOCK_DOM_PROPERTY] as Parent).isOutMostBlock,
             );
             if (outMostElement) {
@@ -227,6 +228,7 @@ export class ParagraphFrontButton {
         const outMostElement = els.find(
             ele =>
                 ele[BLOCK_DOM_PROPERTY]
+                && this.muya.domNode.contains(ele)
                 && (ele[BLOCK_DOM_PROPERTY] as Parent).isOutMostBlock,
         );
         this._moveShadow(event);

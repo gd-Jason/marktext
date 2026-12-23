@@ -192,6 +192,7 @@ export class TableDragBar extends BaseFloat {
                 els.some(
                     ele =>
                         ele[BLOCK_DOM_PROPERTY]
+                        && this.muya.domNode.contains(ele)
                         && ele[BLOCK_DOM_PROPERTY].blockName === 'table.cell',
                 );
 
@@ -203,6 +204,7 @@ export class TableDragBar extends BaseFloat {
                 const tableCellEl = [...aboveEls, ...leftEls].find(
                     ele =>
                         ele[BLOCK_DOM_PROPERTY]
+                        && this.muya.domNode.contains(ele)
                         && ele[BLOCK_DOM_PROPERTY].blockName === 'table.cell',
                 );
                 const cellBlock = tableCellEl![BLOCK_DOM_PROPERTY] as TableBodyCell;

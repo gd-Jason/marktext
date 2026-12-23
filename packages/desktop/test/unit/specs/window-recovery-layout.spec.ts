@@ -59,6 +59,28 @@ describe('window-owned layout', () => {
     )
     expect(localStorage.getItem('side-bar-width')).toBeNull()
   })
+  it('restores split view per window and returns to the previous editor on toggle', () => {
+    const layout = useLayoutStore()
+    const preferences = usePreferencesStore()
+    layout.INITIALIZE_WINDOW_LAYOUT(createDefaultLayout())
+    preferences.TOGGLE_VIEW_MODE('splitMode')
+    expect(preferences.usesSource).toBe(true)
+    const saved = layout.CAPTURE_WINDOW_LAYOUT()
+    expect(saved.modes).toMatchObject({ splitMode: true, sourceCode: false })
+    layout.INITIALIZE_WINDOW_LAYOUT(createDefaultLayout())
+    expect(preferences.usesSource).toBe(false)
+    layout.INITIALIZE_WINDOW_LAYOUT(saved)
+    expect(preferences.splitMode).toBe(true)
+    preferences.TOGGLE_VIEW_MODE('splitMode')
+    expect(preferences.usesSource).toBe(false)
+
+    preferences.TOGGLE_VIEW_MODE('sourceCode')
+    preferences.TOGGLE_VIEW_MODE('splitMode')
+    preferences.TOGGLE_VIEW_MODE('splitMode')
+    expect(preferences.sourceCode).toBe(true)
+    expect(preferences.splitMode).toBe(false)
+  })
+
   it('applies explicit outline-position changes without replacing other restored layout state', () => {
     const store = useLayoutStore()
     const preferences = usePreferencesStore()

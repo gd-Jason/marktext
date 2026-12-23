@@ -6,8 +6,12 @@
     <tabs v-show="showTabBar" />
     <div class="container">
       <document-outline />
-      <div class="document-body">
+      <div
+        class="document-body"
+        :class="{ 'is-split': sourceCode && splitMode }"
+      >
         <editor
+          ref="renderedEditor"
           :markdown="markdown"
           :cursor="cursor"
           :text-direction="textDirection"
@@ -15,10 +19,18 @@
         />
         <source-code
           v-if="sourceCode"
+          v-slot="{ source }"
           :markdown="markdown"
           :muya-index-cursor="muyaIndexCursor"
           :text-direction="textDirection"
-        />
+        >
+          <split-preview
+            v-if="splitMode"
+            :source="source"
+            :text-direction="textDirection"
+            @ready="renderedEditor?.bindReadingActions($event)"
+          />
+        </source-code>
       </div>
     </div>
     <tab-notifications />
@@ -26,13 +38,16 @@
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import { useLayoutStore } from '@/store/layout'
+import { usePreferencesStore } from '@/store/preferences'
 import { MIN_EDITOR_WIDTH } from '@/util/editorLayout'
 import { storeToRefs } from 'pinia'
 import DocumentOutline from './outline.vue'
 import Tabs from './tabs.vue'
 import Editor from './editor.vue'
 import SourceCode from './sourceCode.vue'
+import SplitPreview from '../splitMode/SplitPreview.vue'
 import TabNotifications from './notifications.vue'
 
 defineProps<{
@@ -46,6 +61,8 @@ defineProps<{
   platform: string
 }>()
 
+const renderedEditor = useTemplateRef<InstanceType<typeof Editor>>('renderedEditor')
+const { splitMode } = storeToRefs(usePreferencesStore())
 const { effectiveSideBarWidth } = storeToRefs(useLayoutStore())
 </script>
 
@@ -76,6 +93,25 @@ const { effectiveSideBarWidth } = storeToRefs(useLayoutStore())
   container-type: inline-size;
   height: 100%;
   overflow: hidden;
+}
+.document-body.is-split {
+  display: flex;
+  & > :deep(.source-code) {
+    flex: 1;
+    min-width: 0;
+    background: var(--editorBgColor);
+  }
+  & > :deep(.source-code .CodeMirror) {
+    margin: 0;
+    height: 100%;
+    max-width: none;
+  }
+  & > :deep(.source-code .CodeMirror-lines) {
+    padding-block: 20px;
+  }
+  & > :deep(.editor-wrapper.source) {
+    display: none;
+  }
 }
 .container:has(.is-resizing) {
   cursor: col-resize;

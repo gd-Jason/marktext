@@ -126,7 +126,7 @@ import { applyCursor, isIndexCursor } from '@/util/cursor'
 import EditorSearch from '../search/index.vue'
 import MediaViewer from '../mediaViewer/index.vue'
 import bus from '@/bus'
-import { DEFAULT_EDITOR_FONT_FAMILY, DEFAULT_CODE_FONT_FAMILY } from '@/config'
+import { documentOptions, resolveCodeFont, resolveEditorFont, toSequenceTheme } from './documentOptions'
 import notice from '@/services/notification'
 import { beforeImageDrop } from '@/services/imageDrop'
 import Printer from '@/services/printService'
@@ -230,7 +230,7 @@ const {
 
   typewriter: typewriterPreference,
   focus: focusPreference,
-  sourceCode: sourceCodePreference
+  usesSource: sourceCodePreference
 } = storeToRefs(preferencesStore)
 
 const { currentFile, tabs } = storeToRefs(editorStore)
@@ -250,15 +250,6 @@ const readingSelectionChanged = () => {
 }
 
 
-// Preferences loaded from disk allow arbitrary strings; the engine accepts two themes.
-const toSequenceTheme = (value: string): IMuyaOptions['sequenceTheme'] =>
-  value as IMuyaOptions['sequenceTheme']
-
-const defaultFontFamily = DEFAULT_EDITOR_FONT_FAMILY
-const resolveEditorFont = (family: string): string =>
-  family ? `${family}, ${defaultFontFamily}` : defaultFontFamily
-const resolveCodeFont = (family: string): string =>
-  family ? `${family}, ${DEFAULT_CODE_FONT_FAMILY}` : DEFAULT_CODE_FONT_FAMILY
 const selectionChange = ref<ISelectionChangePayload | null>(null)
 // `shallowRef`: the engine instance is `markRaw`d anyway, and a deep ref
 // would map `Muya` through `UnwrapRef` and lose the class's own type.
@@ -1708,116 +1699,7 @@ const handleLanguageChanged = (newLocale?: unknown) => {
 }
 const resizeObserverForEditor = new ResizeObserver(handleResetPaddingBottom)
 
-onMounted(() => {
-  printer = new Printer()
-  const ele = editorRef.value
-  if (!ele) return
-
-  Muya.use(TableChessboard)
-  const shortcuts = createMuyaShortcutResolvers(commandCenterStore.getAccelerator, isMac)
-  Muya.use(ParagraphQuickInsertMenu, {
-    keyboardShortcuts: false,
-    getShortcut: shortcuts.paragraph
-  })
-  Muya.use(CodeBlockLanguageSelector)
-  Muya.use(EmojiSelector)
-  Muya.use(ImagePathPicker)
-  Muya.use(ImageEditTool, {
-    imageAction: muyaImageAction,
-    imagePathPicker,
-    imagePathAutoComplete
-  })
-  Muya.use(ImageResizeBar)
-  Muya.use(ImageToolBar)
-  Muya.use(InlineFormatToolbar, {
-    keyboardShortcuts: false,
-    getShortcut: shortcuts.format
-  })
-  Muya.use(ParagraphFrontButton)
-  Muya.use(ParagraphFrontMenu, { getShortcut: shortcuts.front })
-  Muya.use(PreviewToolBar)
-  Muya.use(LinkTools, {
-    jumpClick
-  })
-  Muya.use(FootnoteTool)
-  Muya.use(TableColumnToolbar)
-  Muya.use(TableDragBar)
-  Muya.use(TableRowColumMenu)
-
-  const options: Partial<IMuyaOptions> = {
-    focusMode: focus.value,
-    markdown: props.markdown,
-    readOnly: !!currentFile.value?.readOnly,
-    locale: getMuyaLocale(language.value),
-    preferLooseListItem: preferLooseListItem.value,
-    autoPairBracket: autoPairBracket.value,
-    autoPairMarkdownSyntax: autoPairMarkdownSyntax.value,
-    trimUnnecessaryCodeBlockEmptyLines: trimUnnecessaryCodeBlockEmptyLines.value,
-    autoPairQuote: autoPairQuote.value,
-    bulletListMarker: bulletListMarker.value,
-    orderListDelimiter: orderListDelimiter.value,
-    tabSize: tabSize.value,
-    fontSize: fontSize.value,
-    lineHeight: lineHeight.value,
-    editorFontFamily: resolveEditorFont(editorFontFamily.value),
-    codeFontSize: codeFontSize.value,
-    codeFontFamily: resolveCodeFont(codeFontFamily.value),
-    wrapCodeBlocks: wrapCodeBlocks.value,
-    codeBlockLineNumbers: codeBlockLineNumbers.value,
-    listIndentation: listIndentation.value,
-    frontmatterType: frontmatterType.value,
-    cjkEmphasis: cjkEmphasis.value,
-    superSubScript: superSubScript.value,
-    footnote: footnote.value,
-    texMathDollars: texMathDollars.value,
-    texMathGfm: texMathGfm.value,
-    texMathSingleBackslash: texMathSingleBackslash.value,
-    texMathDoubleBackslash: texMathDoubleBackslash.value,
-    fancyLists: fancyLists.value,
-    highlightSyntax: highlightSyntax.value,
-    inlineDiff: inlineDiff.value,
-    multilineBlockquote: multilineBlockquote.value,
-    githubAlerts: githubAlerts.value,
-    disableHtml: !isHtmlEnabled.value,
-    softNewlineAsSpace: softNewlineAsSpace.value,
-    hideQuickInsertHint: hideQuickInsertHint.value,
-    hideLinkPopup: hideLinkPopup.value,
-    autoCheck: autoCheck.value,
-    sequenceTheme: toSequenceTheme(sequenceTheme.value),
-    plantumlServer: preferencesStore.plantumlServer,
-    spellcheckEnabled: spellcheckerEnabled.value,
-    spellcheckHideMarks: spellcheckerNoUnderline.value,
-    clipboardFilePath: guessClipboardFilePath,
-    // Read the OS clipboard's plain text for "Paste as Plain Text" (execCommand('paste') no longer fires).
-    clipboardText: () => window.electron.clipboard.readText(),
-    clipboardWriteText: window.electron.clipboard.writeText,
-    documentId: () => currentFile.value?.pathname || currentFile.value?.id || '',
-    clipboardWriteImage: (data) => copyImageToClipboard(() => readImagePng(data.src), data),
-    clipboardImageAction: (src) => imageAction(clipboardImagePath(src), null),
-    fetchLinkHtml: (url) => window.electron.fetchLinkHtml(url),
-    // Clipboard and drag-drop handlers read these callbacks from engine options, separately from ImageEditTool.
-    imageAction: muyaImageAction,
-    beforeImageDrop,
-    getPathForFile: (file: File) => window.electron.webUtils.getPathForFile(file)
-  }
-
-  const darkTheme = isDarkThemeId(theme.value)
-  Object.assign(options, {
-    mermaidTheme: resolveMermaidTheme(
-      theme.value,
-      mermaidLightTheme.value,
-      mermaidDarkTheme.value
-    ),
-    vegaTheme: darkTheme ? 'dark' : 'latimes'
-  })
-
-  // Keep the engine outside Vue proxies: DOM/block identity is required by rendering.
-  const muya = markRaw(new Muya(ele, options))
-  muya.init({ focus: editorStore.TAKE_OPEN_INTENT(currentFile.value?.pathname) !== false })
-  editor.value = muya
-  muya.on('image-drop-error', () => {
-    void notice.notify({ title: t('editor.imageDrop.failed'), type: 'error' })
-  })
+const bindReadingActions = (muya: Muya) => {
   muya.on(
     'reading-context-menu',
     ({ event, href, image }: { event: MouseEvent; href?: string; image?: string }) => {
@@ -1863,6 +1745,119 @@ onMounted(() => {
       )
     }
   )
+
+  muya.on(
+    'heading-copy-link',
+    async ({ key, onCopied }: { key: string; onCopied?: (ok: boolean) => void }) => {
+      editorStore.REFRESH_TOC(muya.getTOC())
+      const ok = await editorStore.copyGithubSlug(key)
+      onCopied?.(ok)
+    }
+  )
+
+  muya.on(
+    'format-click',
+    ({ event, formatType, data }: { event: MouseEvent; formatType: string; data: unknown }) => {
+      const ctrlOrMeta = (isMac && event.metaKey) || (!isMac && event.ctrlKey)
+      if (formatType === 'link' && (ctrlOrMeta || muya.isReadOnly)) {
+        editorStore.FORMAT_LINK_CLICK({
+          data: data as { href: string; [key: string]: unknown },
+          dirname: window.DIRNAME
+        })
+      } else if (formatType === 'image' && ctrlOrMeta) {
+        mediaViewer.value?.openImage(data as string)
+      }
+    }
+  )
+
+  muya.on('preview-image', ({ data }: { data: string }) => {
+    mediaViewer.value?.openImage(data)
+  })
+
+  muya.on('preview-diagram', (payload: IPreviewDiagramPayload) => {
+    const options = muya.options
+    mediaViewer.value?.openDiagram(
+      {
+        type: payload.type,
+        code: payload.code,
+        preview: payload.preview,
+        mermaidTheme: options.mermaidTheme ?? 'default',
+        vegaTheme: options.vegaTheme ?? 'latimes',
+        plantumlServer: options.plantumlServer ?? '',
+        sequenceTheme: toSequenceTheme(sequenceTheme.value)
+      },
+      payload.label
+    )
+  })
+}
+
+defineExpose({ bindReadingActions })
+
+onMounted(() => {
+  printer = new Printer()
+  const ele = editorRef.value
+  if (!ele) return
+
+  Muya.use(TableChessboard)
+  const shortcuts = createMuyaShortcutResolvers(commandCenterStore.getAccelerator, isMac)
+  Muya.use(ParagraphQuickInsertMenu, {
+    keyboardShortcuts: false,
+    getShortcut: shortcuts.paragraph
+  })
+  Muya.use(CodeBlockLanguageSelector)
+  Muya.use(EmojiSelector)
+  Muya.use(ImagePathPicker)
+  Muya.use(ImageEditTool, {
+    imageAction: muyaImageAction,
+    imagePathPicker,
+    imagePathAutoComplete
+  })
+  Muya.use(ImageResizeBar)
+  Muya.use(ImageToolBar)
+  Muya.use(InlineFormatToolbar, {
+    keyboardShortcuts: false,
+    getShortcut: shortcuts.format
+  })
+  Muya.use(ParagraphFrontButton)
+  Muya.use(ParagraphFrontMenu, { getShortcut: shortcuts.front })
+  Muya.use(PreviewToolBar)
+  Muya.use(LinkTools, {
+    jumpClick
+  })
+  Muya.use(FootnoteTool)
+  Muya.use(TableColumnToolbar)
+  Muya.use(TableDragBar)
+  Muya.use(TableRowColumMenu)
+
+  const options: Partial<IMuyaOptions> = {
+    focusMode: focus.value,
+    markdown: props.markdown,
+    readOnly: !!currentFile.value?.readOnly,
+    ...documentOptions(preferencesStore),
+    spellcheckEnabled: spellcheckerEnabled.value,
+    spellcheckHideMarks: spellcheckerNoUnderline.value,
+    clipboardFilePath: guessClipboardFilePath,
+    // Read the OS clipboard's plain text for "Paste as Plain Text" (execCommand('paste') no longer fires).
+    clipboardText: () => window.electron.clipboard.readText(),
+    clipboardWriteText: window.electron.clipboard.writeText,
+    documentId: () => currentFile.value?.pathname || currentFile.value?.id || '',
+    clipboardWriteImage: (data) => copyImageToClipboard(() => readImagePng(data.src), data),
+    clipboardImageAction: (src) => imageAction(clipboardImagePath(src), null),
+    fetchLinkHtml: (url) => window.electron.fetchLinkHtml(url),
+    // Clipboard and drag-drop handlers read these callbacks from engine options, separately from ImageEditTool.
+    imageAction: muyaImageAction,
+    beforeImageDrop,
+    getPathForFile: (file: File) => window.electron.webUtils.getPathForFile(file)
+  }
+
+  // Keep the engine outside Vue proxies: DOM/block identity is required by rendering.
+  const muya = markRaw(new Muya(ele, options))
+  muya.init({ focus: editorStore.TAKE_OPEN_INTENT(currentFile.value?.pathname) !== false })
+  editor.value = muya
+  muya.on('image-drop-error', () => {
+    void notice.notify({ title: t('editor.imageDrop.failed'), type: 'error' })
+  })
+  bindReadingActions(muya)
   document.addEventListener('selectionchange', readingSelectionChanged)
   registerDocumentView((value) => muya.setReadOnly(value))
   // The first document's content is set via constructor options, so no
@@ -1963,54 +1958,10 @@ onMounted(() => {
   }
   container.addEventListener('scroll', scrollHandler, { passive: true })
 
-  editor.value.on(
-    'heading-copy-link',
-    async ({ key, onCopied }: { key: string; onCopied?: (ok: boolean) => void }) => {
-      editorStore.REFRESH_TOC(editor.value?.getTOC() ?? [])
-      const ok = await editorStore.copyGithubSlug(key)
-      onCopied?.(ok)
-    }
-  )
-
-  editor.value.on(
-    'format-click',
-    ({ event, formatType, data }: { event: MouseEvent; formatType: string; data: unknown }) => {
-      const ctrlOrMeta = (isMac && event.metaKey) || (!isMac && event.ctrlKey)
-      if (formatType === 'link' && (ctrlOrMeta || currentFile.value?.readOnly)) {
-        editorStore.FORMAT_LINK_CLICK({
-          data: data as { href: string; [key: string]: unknown },
-          dirname: window.DIRNAME
-        })
-      } else if (formatType === 'image' && ctrlOrMeta) {
-        mediaViewer.value?.openImage(data as string)
-      }
-    }
-  )
-
-  editor.value.on('preview-image', ({ data }: { data: string }) => {
-    mediaViewer.value?.openImage(data)
-  })
-
   // A preference toggle can change the result set under an open find bar; its
   // count/index come from a snapshot the search handlers own.
   editor.value.on('search-refreshed', (result: unknown) => {
     editorStore.SEARCH(toSearchMatches(result))
-  })
-
-  editor.value.on('preview-diagram', (payload: IPreviewDiagramPayload) => {
-    const options = editor.value?.options
-    mediaViewer.value?.openDiagram(
-      {
-        type: payload.type,
-        code: payload.code,
-        preview: payload.preview,
-        mermaidTheme: options?.mermaidTheme ?? 'default',
-        vegaTheme: options?.vegaTheme ?? 'latimes',
-        plantumlServer: options?.plantumlServer ?? '',
-        sequenceTheme: toSequenceTheme(sequenceTheme.value)
-      },
-      payload.label
-    )
   })
 
   editor.value.on('selection-change', (changes: ISelectionChangePayload) => {

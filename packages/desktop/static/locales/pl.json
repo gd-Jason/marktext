@@ -122,6 +122,7 @@
       "sourceCodeMode": "Tryb kodu źródłowego",
       "typewriterMode": "Tryb maszyny do pisania",
       "focusMode": "Tryb skupienia",
+      "splitMode": "Widok podzielony",
       "toggleTableOfContents": "Pokaż spis treści",
       "reloadImages": "Wczytaj ponownie obrazy",
       "showDeveloperTools": "Pokaż narzędzia deweloperskie",

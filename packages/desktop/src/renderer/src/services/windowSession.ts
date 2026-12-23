@@ -190,7 +190,7 @@ class WindowSession {
       watch(
         () => [
           this._editor.currentFile?.id,
-          this._preferences.sourceCode && !this._editor.currentFile?.readOnly
+          this._preferences.usesSource && !this._editor.currentFile?.readOnly
         ] as const,
         ([id, source], [previousId, previousSource]) => {
           if (this._initializing || id !== previousId || source === previousSource) return
@@ -294,11 +294,7 @@ class WindowSession {
     window.electron.ipcRenderer.send('mt::window-initialized')
     window.electron.ipcRenderer.send('mt::project-renderer-ready')
     this._layout.DISPATCH_LAYOUT_MENU_ITEMS()
-    this._preferences.DISPATCH_EDITOR_VIEW_STATE({
-      sourceCode: this._preferences.sourceCode,
-      focus: this._preferences.focus,
-      typewriter: this._preferences.typewriter
-    })
+    this._preferences.DISPATCH_EDITOR_VIEW_STATE()
     this._initializing = false
     this._pendingRestore = active ? { id: active.id, capture: null } : null
     await nextTick()
@@ -391,7 +387,7 @@ class WindowSession {
     )
       return
     if (pending.capture) {
-      const selection = this._preferences.sourceCode && !file.readOnly
+      const selection = this._preferences.usesSource && !file.readOnly
         ? file.viewState?.sourceSelection
         : file.viewState?.muyaSelection
       if (!selection) {

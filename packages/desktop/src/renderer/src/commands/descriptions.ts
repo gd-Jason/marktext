@@ -130,6 +130,7 @@ const COMMAND_KEY_MAP: Record<string, string> = {
   'view.typewriter-mode': 'commands.view.typewriterMode',
   'view.toggle-focus-mode': 'commands.view.toggleFocusMode',
   'view.focus-mode': 'commands.view.focusMode',
+  'view.split-mode': 'menu.view.splitMode',
 
   'view.command-palette': 'commands.view.commandPalette',
   'view.actual-size': 'commands.view.actualSize',

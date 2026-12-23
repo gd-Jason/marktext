@@ -63,6 +63,7 @@ export class PreviewToolBar extends BaseFloat {
             const container = [...eles].find(
                 ele =>
                     ele[BLOCK_DOM_PROPERTY]
+                    && this.muya.domNode.contains(ele)
                     && PREVIEW_BLOCK_NAMES.has((ele[BLOCK_DOM_PROPERTY] as TPreviewBlock).blockName),
             );
             if (container && !(container[BLOCK_DOM_PROPERTY] as TPreviewBlock).active) {

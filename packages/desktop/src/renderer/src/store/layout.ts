@@ -129,6 +129,7 @@ export const useLayoutStore = defineStore('layout', () => {
     openedFilesExpanded.value = state.sidebar.openedFiles.expanded
     openedFilesHeight.value = state.sidebar.openedFiles.preferredHeightPx
     preferencesStore.SET_MODE({ type: 'sourceCode', checked: state.modes.sourceCode })
+    preferencesStore.SET_MODE({ type: 'splitMode', checked: state.modes.splitMode ?? false })
     preferencesStore.SET_MODE({ type: 'focus', checked: state.modes.focus })
     preferencesStore.SET_MODE({ type: 'typewriter', checked: state.modes.typewriter })
     changed = onChange
@@ -154,6 +155,7 @@ export const useLayoutStore = defineStore('layout', () => {
       tabBar: { visible: showTabBar.value },
       modes: {
         sourceCode: preferencesStore.sourceCode,
+        ...(preferencesStore.splitMode ? { splitMode: true } : {}),
         focus: preferencesStore.focus,
         typewriter: preferencesStore.typewriter
       }
@@ -182,6 +184,7 @@ export const useLayoutStore = defineStore('layout', () => {
       openedFilesExpanded.value,
       openedFilesHeight.value,
       preferencesStore.sourceCode,
+      preferencesStore.splitMode,
       preferencesStore.focus,
       preferencesStore.typewriter
     ],

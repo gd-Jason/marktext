@@ -2,7 +2,10 @@
   <div
     ref="sourceCodeContainer"
     class="source-code"
-    @scroll.passive="handleScroll"
+  />
+  <slot
+    v-if="editor && sourceCodeContainer"
+    :source="editor"
   />
 </template>
 
@@ -18,7 +21,7 @@ import { usePreferencesStore } from '@/store/preferences'
 
 import { registerSourceViewState, documentViewChanged } from '@/services/documentViewState'
 import {
-  findMarkdownHeadingLine,
+  headingIndexAtLine,
   getMarkdownHeadingLines,
   scrollSourceEditorToLine
 } from '@/util/sourceModeToc'
@@ -50,12 +53,14 @@ const sourceCodeContainer = ref<HTMLDivElement | null>(null)
 const editor = shallowRef<CodeMirror.Editor | null>(null)
 const viewDestroyed = ref(false)
 const tabId = ref<string | null>(null)
+let scrollContainer: HTMLElement | undefined
 let resizeObserver: ResizeObserver | undefined
 let releaseViewState: (() => void) | undefined
 
 const {
   theme,
-  sourceCode,
+  usesSource: sourceCode,
+  splitMode,
   sourceCodeLineNumbers,
   texMathDollars,
   texMathGfm,
@@ -355,27 +360,21 @@ const saveContent = (cm: CodeMirror.Editor) => {
   }
 }
 
-let headingMarkdown = ''
-let headingLines: number[] = []
+let headingLines: number[] | undefined
+const sourceHeadings = (cm: CodeMirror.Editor): number[] => {
+  headingLines ??= getMarkdownHeadingLines(cm.getValue())
+  return headingLines
+}
 
 const setActiveHeadingAtLine = (line: number): void => {
   if (!editor.value) return
-  const markdown = editor.value.getValue()
-  if (markdown !== headingMarkdown) {
-    headingMarkdown = markdown
-    headingLines = getMarkdownHeadingLines(markdown)
-  }
-  let slug: string | null = null
-  for (let index = 0; index < editorStore.listToc.length; index++) {
-    const headingLine = headingLines[index] ?? -1
-    if (headingLine < 0 || headingLine > line) break
-    slug = editorStore.listToc[index].slug ?? null
-  }
-  editorStore.SET_ACTIVE_HEADING(slug)
+  const index = headingIndexAtLine(sourceHeadings(editor.value), line, editorStore.listToc.length)
+  const slug = editorStore.listToc[index]?.slug ?? null
+  if (slug !== editorStore.activeHeadingSlug) editorStore.SET_ACTIVE_HEADING(slug)
 }
 
 const updateActiveHeadingFromScroll = (): void => {
-  const container = sourceCodeContainer.value
+  const container = scrollContainer
   if (!container || !editor.value) return
   const top = container.getBoundingClientRect().top + 80
   const line = editor.value.lineAtHeight(top, 'window')
@@ -388,6 +387,7 @@ const handleScroll = (): void => {
 }
 
 const listenChange = (cm: CodeMirror.Editor) => {
+  cm.on('change', () => { headingLines = undefined })
   cm.on('cursorActivity', (instance: CodeMirror.Editor) => {
     saveContent(instance)
     updateSelectionWordCount(instance)
@@ -402,12 +402,32 @@ const handleScrollToHeader = (slug: unknown) => {
   if (!editor.value) return
   const index = editorStore.listToc.findIndex((item) => item.slug === slug)
   if (index < 0) return
-  const line = findMarkdownHeadingLine(editor.value.getValue(), index)
-  if (line < 0) return
-  // `.source-code` is the scroll container (CodeMirror renders full-height with
-  // viewportMargin: Infinity, so its own scroller never scrolls).
-  scrollSourceEditorToLine(editor.value, line, sourceCodeContainer.value)
+  const line = sourceHeadings(editor.value)[index]
+  if (line === undefined) return
+  scrollSourceEditorToLine(editor.value, line, scrollContainer)
 }
+
+// A full-height CodeMirror disables windowing. Give the split pane its own
+// viewport so hit testing and painting stay bounded on long documents.
+const splitMargin = 40
+const bindScroller = (cm: CodeMirror.Editor, outer: HTMLElement) => {
+  scrollContainer?.removeEventListener('scroll', handleScroll)
+  scrollContainer = splitMode.value ? cm.getScrollerElement() : outer
+  scrollContainer.addEventListener('scroll', handleScroll, { passive: true })
+}
+
+watch(splitMode, async(split) => {
+  const cm = editor.value
+  const outer = sourceCodeContainer.value
+  if (!cm || !outer || !scrollContainer) return
+  const line = cm.lineAtHeight(scrollContainer.getBoundingClientRect().top, 'window')
+  await nextTick()
+  if (viewDestroyed.value || split !== splitMode.value) return
+  bindScroller(cm, outer)
+  cm.setOption('viewportMargin', split ? splitMargin : Infinity)
+  cm.refresh()
+  scrollContainer.scrollTop = line > 0 ? cm.heightAtLine(line, 'local') : 0
+}, { flush: 'sync' })
 
 onMounted(() => {
   if (!currentTab.value) return
@@ -428,7 +448,7 @@ onMounted(() => {
     styleActiveLine: true,
     extraKeys: getSourceExtraKeys(isWindows),
     direction: textDirection,
-    viewportMargin: Infinity
+    viewportMargin: splitMode.value ? splitMargin : Infinity
   }
 
   if (railscastsThemes.includes(theme.value)) {
@@ -478,9 +498,13 @@ onMounted(() => {
   })
   resizeObserver.observe(codeMirrorInstance.getWrapperElement())
 
+  bindScroller(codeMirrorInstance, container)
   releaseViewState = registerSourceViewState({
     documentId: () => tabId.value,
-    view: { editor: codeMirrorInstance, container }
+    view: {
+      editor: codeMirrorInstance,
+      get container() { return scrollContainer ?? container }
+    }
   })
   codeMirrorInstance.on('cursorActivity', documentViewChanged)
   listenChange(codeMirrorInstance)
@@ -490,6 +514,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  scrollContainer?.removeEventListener('scroll', handleScroll)
   releaseViewState?.()
   editor.value?.off('cursorActivity', documentViewChanged)
   resizeObserver?.disconnect()

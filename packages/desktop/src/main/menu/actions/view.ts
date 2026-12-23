@@ -46,6 +46,10 @@ export const toggleSourceCodeMode = (win: Win): void => {
   toggleTypeMode(win, 'sourceCode')
 }
 
+export const toggleSplitMode = (win: Win): void => {
+  toggleTypeMode(win, 'splitMode')
+}
+
 export const toggleSidebar = (win: Win): void => {
   toggleLayout(win, 'showSideBar')
 }
@@ -75,6 +79,7 @@ export const loadViewCommands = (commandManager: CommandManager): void => {
   )
   commandManager.add(COMMANDS.VIEW_COMMAND_PALETTE, showCommandPalette)
   commandManager.add(COMMANDS.VIEW_FOCUS_MODE, toggleFocusMode)
+  commandManager.add(COMMANDS.VIEW_SPLIT_MODE, toggleSplitMode)
   commandManager.add(COMMANDS.VIEW_FORCE_RELOAD_IMAGES, reloadImageCache)
   commandManager.add(COMMANDS.VIEW_SOURCE_CODE_MODE, toggleSourceCodeMode)
   commandManager.add(COMMANDS.VIEW_TOGGLE_SIDEBAR, toggleSidebar)
@@ -106,6 +111,15 @@ export const viewLayoutChanged = (
     menuItem.checked = !!value
   }
 
+  if ('sourceCode' in changes || 'splitMode' in changes) {
+    const split = !!changes.splitMode
+    const source = !!changes.sourceCode
+    changeMenuByName('sourceCodeModeMenuItem', source && !split)
+    changeMenuByName('splitModeMenuItem', split)
+    disableMenuByName(focusModeMenuItemId, !source && !split)
+    disableMenuByName(typewriterModeMenuItemId, !source && !split)
+  }
+
   for (const key in changes) {
     const value = changes[key]
     switch (key) {
@@ -117,11 +131,6 @@ export const viewLayoutChanged = (
         break
       case 'showTabBar':
         changeMenuByName('tabBarMenuItem', value)
-        break
-      case 'sourceCode':
-        changeMenuByName('sourceCodeModeMenuItem', !!value)
-        disableMenuByName(focusModeMenuItemId, !value)
-        disableMenuByName(typewriterModeMenuItemId, !value)
         break
       case 'typewriter':
         changeMenuByName(typewriterModeMenuItemId, value)

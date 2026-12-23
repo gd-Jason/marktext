@@ -2,20 +2,8 @@ import type CodeMirror from 'codemirror'
 
 type ISourceEditor = Pick<CodeMirror.Editor, 'setCursor' | 'heightAtLine'>
 
-/**
- * Scroll the Source Code editor so `line` sits at the TOP of the viewport,
- * animated.
- *
- * The editor runs CodeMirror with `viewportMargin: Infinity`, so CodeMirror
- * renders the whole document at full height and its own `.CodeMirror-scroll`
- * never scrolls — the OUTER `.source-code` container (`scrollContainer`) is the
- * scrollable element. So neither `cm.scrollTo` nor `cm.scrollIntoView` moves
- * anything; we scroll the container directly to the line's local Y, which puts
- * the line at the top (CodeMirror's `scrollIntoView` only scrolled minimally,
- * leaving the heading at the bottom edge with no animation). `setCursor` gets
- * `scroll: false` so its native caret-into-view scroll doesn't fight the
- * animation.
- */
+// Keep the cursor from competing with the animation. The caller supplies
+// the active scroller, which differs between source-only and split views.
 export function scrollSourceEditorToLine(
   editor: ISourceEditor,
   line: number,
@@ -71,4 +59,15 @@ export function getMarkdownHeadingLines(markdown: string): number[] {
   }
 
   return result
+}
+
+export function headingIndexAtLine(lines: number[], line: number, tocLength: number): number {
+  let low = 0
+  let high = Math.min(lines.length, tocLength)
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2)
+    if (lines[mid] <= line) low = mid + 1
+    else high = mid
+  }
+  return low - 1
 }

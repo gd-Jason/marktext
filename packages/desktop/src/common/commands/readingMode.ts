@@ -16,6 +16,7 @@ const editingCommands = new Set([
   'edit.screenshot',
   'view.source-code-mode',
   'view.focus-mode',
+  'view.split-mode',
   'view.typewriter-mode'
 ])
 

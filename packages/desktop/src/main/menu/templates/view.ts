@@ -55,6 +55,15 @@ export default function(keybindings: Keybindings): MenuItemConstructorOptions {
       }
     },
     {
+      id: 'splitModeMenuItem',
+      label: t('menu.view.splitMode'),
+      accelerator: keybindings.getAccelerator('view.split-mode') ?? undefined,
+      type: 'checkbox',
+      click(_item, focusedWindow) {
+        actions.toggleSplitMode(focusedWindow as BrowserWindow | undefined)
+      }
+    },
+    {
       type: 'separator'
     },
     {

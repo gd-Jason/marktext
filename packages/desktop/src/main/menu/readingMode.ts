@@ -17,6 +17,7 @@ const blockedItems = [
   'sourceCodeModeMenuItem',
   'typewriterModeMenuItem',
   'focusModeMenuItem',
+  'splitModeMenuItem',
   'screenshot',
   'crlfLineEndingMenuEntry',
   'lfLineEndingMenuEntry'

@@ -250,10 +250,11 @@ export class Muya {
         });
     }
 
-    init(options: { focus?: boolean } = {}) {
+    init(options: { focus?: boolean; plugins?: boolean } = {}) {
         this.runDocumentUpdate(() => this.editor.init({ ...options, focus: !this.isReadOnly && options.focus !== false }));
         this._refreshReadingPresentation();
-        if (Muya.plugins.length) {
+        // Secondary document views share the plugin registry but need no editing tools.
+        if (options.plugins !== false && Muya.plugins.length) {
             for (const { plugin: Plugin, options: opts } of Muya.plugins)
                 this._uiPlugins[Plugin.pluginName] = new Plugin(this, opts);
         }

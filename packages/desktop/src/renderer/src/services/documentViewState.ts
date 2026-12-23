@@ -7,7 +7,7 @@ import { adjustTrailingNewlines } from '@/util/markdown'
 
 interface SourceView {
   editor: Pick<CodeMirror.Editor, 'getValue' | 'getCursor' | 'setSelection' | 'lineCount' | 'getLine'>
-  // CodeMirror renders full-height; its containing source pane owns scrolling.
+  // Split mode scrolls inside CodeMirror. Source-only mode scrolls the outer pane.
   container: HTMLElement
 }
 interface RenderedView {
