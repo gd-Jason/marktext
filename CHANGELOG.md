@@ -1,5 +1,16 @@
 # MarkText 本地开发变更记录
 
+## 0.26.0-dev（未发布） · 2026-12-24
+
+### 文档标签页与窗口布局
+
+- 窗口顶部默认显示标签栏。单击侧边栏中的不同文件时，每个文件都保留在独立的标签页中。再次打开同一文件时，直接切换到已有标签页。
+- 如需在浏览文件时复用同一个预览标签页，可在「偏好设置 → 通用 → 侧边栏和目录」中开启该选项。
+- 文件侧边栏默认隐藏，打开文件夹时不会自动展开。按 `Ctrl+J`（macOS 为 `Command+J`）可显示或隐藏侧边栏。
+- 首次恢复旧版布局时，窗口会显示标签栏和文档目录，并隐藏文件侧边栏。若已开启「恢复窗口布局」，之后重启时会保留上次选择的显示状态。
+
+相关代码见 [默认布局](packages/desktop/src/shared/applicationState/defaults.ts)、[布局恢复](packages/desktop/src/main/applicationState/codec.ts) 和 [文件夹加载](packages/desktop/src/renderer/src/store/project.ts)。
+
 ## 0.25.0-dev（未发布） · 2026-12-23
 
 本次 Windows 中文版包含以下三项功能。可直接运行 `dist/drop-loading/win-unpacked/marktext.exe`。
