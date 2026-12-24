@@ -65,11 +65,12 @@ const workspace = (value: unknown): WorkspaceDescriptor | null => {
 const layout = (value: unknown): WindowLayoutState => {
   const result = createDefaultLayout()
   if (!object(value)) return result
+  // Unversioned layouts saved automatic panel changes and user choices identically.
+  const restoreVisibility = value.schemaVersion === 1
   if (object(value.sidebar)) {
     const sidebar = value.sidebar
-    if (typeof sidebar.visible === 'boolean') result.sidebar.visible = sidebar.visible
-    if (sidebar.activeView === 'files' || sidebar.activeView === 'search')
-      result.sidebar.activeView = sidebar.activeView
+    if (restoreVisibility && typeof sidebar.visible === 'boolean') result.sidebar.visible = sidebar.visible
+    if (restoreVisibility && sidebar.activeView === 'search') result.sidebar.activeView = 'search'
     if (finite(sidebar.preferredWidthPx))
       result.sidebar.preferredWidthPx = Math.max(220, sidebar.preferredWidthPx)
     if (object(sidebar.openedFiles)) {
@@ -80,13 +81,14 @@ const layout = (value: unknown): WindowLayoutState => {
     }
   }
   if (object(value.outline)) {
-    if (typeof value.outline.visible === 'boolean') result.outline.visible = value.outline.visible
+    if (restoreVisibility && typeof value.outline.visible === 'boolean')
+      result.outline.visible = value.outline.visible
     if (value.outline.position === 'left' || value.outline.position === 'right')
       result.outline.position = value.outline.position
     if (finite(value.outline.preferredWidthPx))
       result.outline.preferredWidthPx = Math.max(180, Math.min(600, value.outline.preferredWidthPx))
   }
-  if (object(value.tabBar) && typeof value.tabBar.visible === 'boolean')
+  if (restoreVisibility && object(value.tabBar) && typeof value.tabBar.visible === 'boolean')
     result.tabBar.visible = value.tabBar.visible
   if (object(value.quickBar) && typeof value.quickBar.visible === 'boolean')
     result.quickBar.visible = value.quickBar.visible

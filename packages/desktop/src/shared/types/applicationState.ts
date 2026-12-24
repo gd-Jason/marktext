@@ -51,6 +51,7 @@ export interface WindowGeometryState {
 
 /** Preferred window layout, before viewport clamps or temporary mode overrides. */
 export interface WindowLayoutState {
+  schemaVersion: 1
   sidebar: {
     visible: boolean
     activeView: 'files' | 'search'

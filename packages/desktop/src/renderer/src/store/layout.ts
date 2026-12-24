@@ -135,6 +135,7 @@ export const useLayoutStore = defineStore('layout', () => {
 
   function CAPTURE_WINDOW_LAYOUT(): WindowLayoutState {
     return {
+      schemaVersion: defaultLayout.schemaVersion,
       sidebar: {
         visible: showSideBar.value,
         activeView: rightColumn.value,

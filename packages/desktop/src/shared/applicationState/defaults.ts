@@ -7,6 +7,7 @@ export const createDefaultLayout = (
     sourceCodeModeEnabled: false
   }
 ): WindowLayoutState => ({
+  schemaVersion: 1,
   sidebar: {
     visible: false,
     activeView: 'files',
@@ -14,7 +15,7 @@ export const createDefaultLayout = (
     openedFiles: { expanded: true, preferredHeightPx: 112 }
   },
   outline: { visible: true, position: preferences.tocPosition, preferredWidthPx: 220 },
-  tabBar: { visible: false },
+  tabBar: { visible: true },
   quickBar: { visible: true },
   modes: { sourceCode: preferences.sourceCodeModeEnabled, focus: false, typewriter: false }
 })

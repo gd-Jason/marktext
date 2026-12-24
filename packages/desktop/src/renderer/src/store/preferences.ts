@@ -233,7 +233,7 @@ export const usePreferencesStore = defineStore('preferences', {
     sourceCodeModeEnabled: false,
     openedFilesInSidebar: true,
     autoRevealInSidebar: true,
-    openFilesInPreviewMode: true,
+    openFilesInPreviewMode: false,
 
     searchExclusions: [],
     searchMaxFileSize: '',

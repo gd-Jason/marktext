@@ -9,7 +9,7 @@ Invalid individual values fall back to defaults. An unreadable, malformed or non
 | Key                    | Type    | Default       | Description                                                                                                                       |
 | ---------------------- | ------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | defaultOpenMode        | String  | `edit`        | Mode for newly opened existing documents: `edit` or `read`. Available in Preferences → General since 0.23.0.                      |
-| openFilesInPreviewMode | Boolean | `true`        | Reuse a preview tab for sidebar files; editing or double-clicking keeps it open. Available in Preferences → General since 0.23.0. |
+| openFilesInPreviewMode | Boolean | `false`       | Reuse one preview tab when browsing sidebar files. Editing or double-clicking a file keeps its tab open.                          |
 | autoSave               | Boolean | `false`       | Automatically save the content being edited.                                                                                      |
 | autoSaveDelay          | Number  | `5000`        | The delay in milliseconds after a change before a file is saved automatically. Minimum `1000`.                                    |
 | titleBarStyle          | String  | `custom`      | The title bar style on Linux and Windows: `custom` or `native`.                                                                   |

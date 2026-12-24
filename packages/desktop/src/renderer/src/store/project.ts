@@ -173,13 +173,6 @@ export const useProjectStore = defineStore('project', () => {
     return root && base ? `${ROOT_LABEL(root)} / ${window.path.relative(base, pathname)}` : pathname
   }
 
-  function SHOW_FILES(scheduleBufferUpdate = true): void {
-    const layoutStore = useLayoutStore()
-    layoutStore.SET_LAYOUT({ rightColumn: 'files', showSideBar: true })
-    layoutStore.DISPATCH_LAYOUT_MENU_ITEMS()
-    if (scheduleBufferUpdate) scheduleWindowCheckpoint()
-  }
-
   function APPLY_ROOTS(snapshot: ProjectRootsSnapshot): void {
     if (snapshot.revision <= revision) return
     revision = snapshot.revision
@@ -204,8 +197,10 @@ export const useProjectStore = defineStore('project', () => {
     if (activeItem.value?.pathname && !FIND_ROOT(activeItem.value.pathname)) activeItem.value = {}
     if (snapshot.reason === 'replace' || snapshot.reason === 'remove') CLEAR_NAME_INPUT_STATE()
     if (['add', 'replace', 'reveal'].includes(snapshot.reason)) {
-      SHOW_FILES()
-      nextTick(() => bus.emit('SIDEBAR::focus-root', snapshot.targetKey))
+      const layout = useLayoutStore()
+      layout.SET_LAYOUT({ rightColumn: 'files' })
+      if (layout.showSideBar)
+        nextTick(() => bus.emit('SIDEBAR::focus-root', snapshot.targetKey))
       if (snapshot.reason === 'reveal')
         notice.notify({
           title: t('menu.file.addFolder'),

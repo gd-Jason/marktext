@@ -7,7 +7,7 @@ import { rmSync } from 'node:fs'
 import { ApplicationStateStore, RecoveryStore } from '../../../src/main/applicationState/storage'
 import { applicationState, dirtyRecord, windowSnapshot } from '../fixtures/startupState'
 import type { RecoveryRecord } from '../../../src/shared/types/applicationState'
-import { createFileLocation } from '../../../src/main/applicationState/identity'
+import { createFileLocation, createWorkspaceDescriptor } from '../../../src/main/applicationState/identity'
 import { contentSha256 } from 'common/filesystem'
 
 const directories: string[] = []
@@ -21,6 +21,51 @@ afterEach(() => {
 })
 
 describe('application metadata storage', () => {
+  it('applies the new panel defaults to older layouts once and preserves later choices', async() => {
+    const directory = await profile()
+    const store = new ApplicationStateStore(directory)
+    const snapshot = windowSnapshot()
+    const state = applicationState([snapshot])
+    const layout = {
+      tabBar: { visible: false },
+      sidebar: { visible: true, activeView: 'search', preferredWidthPx: 360 },
+      outline: { visible: false, position: 'right', preferredWidthPx: 310 },
+      quickBar: { visible: false }
+    }
+    const legacy = {
+      ...state,
+      session: { ...state.session, windows: [{ ...snapshot, layout }] },
+      recentEmptyWindowLayout: { updatedAtMs: 10, layout },
+      recentWorkspaces: [{
+        updatedAtMs: 10,
+        sourceWindowId: snapshot.id,
+        workspace: createWorkspaceDescriptor([directory]),
+        files: [],
+        layout
+      }]
+    }
+    await mkdir(join(directory, 'state'))
+    await writeFile(join(directory, 'state', 'application-state.json'), JSON.stringify(legacy))
+
+    const restored = (await store.load()).value
+    const expected = {
+      tabBar: { visible: true },
+      sidebar: { visible: false, activeView: 'files', preferredWidthPx: 360 },
+      outline: { visible: true, position: 'right', preferredWidthPx: 310 },
+      quickBar: { visible: false }
+    }
+    expect(restored.session.windows[0].layout).toMatchObject(expected)
+    expect(restored.recentEmptyWindowLayout?.layout).toMatchObject(expected)
+    expect(restored.recentWorkspaces[0].layout).toMatchObject(expected)
+
+    const updated = restored.session.windows[0].layout
+    updated.tabBar.visible = false
+    updated.sidebar.visible = true
+    updated.outline.visible = false
+    await store.write(restored)
+    expect((await store.load()).value.session.windows[0].layout).toEqual(updated)
+  })
+
   it('repairs duplicate document identities across windows without dropping other windows', async() => {
     const store = new ApplicationStateStore(await profile())
     const first = windowSnapshot()

@@ -29,13 +29,8 @@ test.describe('Issue #5581 tab bar visibility', () => {
     for (const filename of ['first.md', 'second.md']) {
       writeFileSync(path.join(directory, filename), `# ${filename}\n`)
     }
-    const launched = await launchElectron([path.join(directory, 'first.md')], { windowLayout: { showTabBar: true },
-      preferences: {
-        language: 'en',
-        restoreLayoutState: true,
-        openFilesInNewWindow: false,
-        openFilesInPreviewMode: false
-      }
+    const launched = await launchElectron([path.join(directory, 'first.md')], {
+      preferences: { language: 'en' }
     })
     app = launched.app
     page = launched.page
@@ -45,6 +40,33 @@ test.describe('Issue #5581 tab bar visibility', () => {
   test.afterEach(async() => {
     if (app) await app.close()
     if (directory) rmSync(directory, { recursive: true, force: true })
+  })
+
+  test('sidebar files stay in separate visible tabs in one window by default', async() => {
+    await expectTabBar(app, page, true)
+    const firstPath = path.join(directory, 'first.md')
+    const secondPath = path.join(directory, 'second.md')
+    await openProjectFolder(app, page, directory, firstPath)
+    await expect(page.locator('.side-bar')).toBeHidden()
+    await expect(page.locator('.document-outline')).toHaveClass(/is-expanded/)
+    await clickMenuById(app, 'sideBarMenuItem')
+    await expect(page.locator('.side-bar')).toBeVisible()
+    const tree = page.locator('.tree-wrapper')
+    const tabs = page.locator('.tabs-container > li')
+    const editor = page.getByRole('textbox', { name: 'Document', exact: true })
+    await tree.getByTitle(firstPath, { exact: true }).click()
+    await expect(editor).toContainText('first.md')
+    await tree.getByTitle(secondPath, { exact: true }).click()
+    await expect(editor).toContainText('second.md')
+    await expect(tabs).toHaveText(['first.md', 'second.md'])
+    await expectTabBar(app, page, true)
+
+    await tabs.first().click()
+    await expect(editor).toContainText('first.md')
+    await openFile(app, secondPath)
+    await expect(editor).toContainText('second.md')
+    await expect(tabs).toHaveCount(2)
+    expect(app.windows()).toHaveLength(1)
   })
 
   for (const remaining of [0, 1]) {

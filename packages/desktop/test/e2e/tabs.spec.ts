@@ -72,11 +72,9 @@ test.describe('Tab management', () => {
     if (app) await app.close()
   })
 
-  test('Initial document loads as a single tab in the tab list', async() => {
-    // Tab bar may be hidden by default (v-show), but the DOM still contains the list.
-    await page.waitForSelector('.tabs-container', { state: 'attached', timeout: 5000 })
-    const count = await page.locator(tabSelector).count()
-    expect(count).toBeGreaterThanOrEqual(1)
+  test('Initial document loads as a single visible tab', async() => {
+    await expect(page.locator(tabSelector)).toHaveCount(1)
+    await expect(page.locator(tabSelector)).toBeVisible()
   })
 
   test('Creating a new untitled tab grows the tab count', async() => {

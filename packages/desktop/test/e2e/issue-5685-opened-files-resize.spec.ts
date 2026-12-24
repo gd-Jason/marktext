@@ -64,7 +64,7 @@ test.describe('#5685 sidebar opened files resize', () => {
   let page: Page
 
   test.beforeEach(async() => {
-    const launched = await launchWithMarkdown('# Doc\n')
+    const launched = await launchWithMarkdown('# Doc\n', { windowLayout: { showSideBar: true } })
     app = launched.app
     await app.evaluate(({ dialog }) => { dialog.showMessageBox = async() => ({ response: 1, checkboxChecked: false }) })
     page = launched.page

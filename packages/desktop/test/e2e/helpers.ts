@@ -23,9 +23,7 @@ const getTempPath = (suffix = ''): string => {
 }
 
 export const getElectronPath = (): string => {
-  if (process.platform === 'win32') {
-    return path.resolve(path.join('node_modules', '.bin', 'electron.cmd'))
-  }
+  // Second-instance tests also spawn this executable directly without a command shell.
   const pathTxt = path.join(projectRoot, 'node_modules/electron/path.txt')
   const relPath = fs.readFileSync(pathTxt, 'utf-8').trim()
   return path.join(projectRoot, 'node_modules/electron/dist', relPath)
@@ -288,7 +286,7 @@ export const openProjectFolder = async(
     if (!win) throw new Error('no editor window')
     ipcMain.emit('app-open-directory-by-id', win.id, target, true)
   }, root)
-  await page.locator('.tree-wrapper').getByTitle(marker, { exact: true }).waitFor({ timeout })
+  await page.locator('.tree-wrapper').getByTitle(marker, { exact: true }).waitFor({ state: 'attached', timeout })
 }
 
 export const toggleReadingMode = async(page: Page): Promise<void> => {

@@ -37,7 +37,7 @@ describe('window-owned layout', () => {
       openedFiles: { expanded: false, preferredHeightPx: 260 }
     }
     preferred.outline = { visible: false, position: 'right', preferredWidthPx: 390 }
-    preferred.tabBar.visible = true
+    preferred.tabBar.visible = false
     preferred.quickBar.visible = false
     preferred.modes = { sourceCode: true, focus: true, typewriter: true }
     const changed = vi.fn()
@@ -45,6 +45,7 @@ describe('window-owned layout', () => {
     expect(first.CAPTURE_WINDOW_LAYOUT()).toEqual(preferred)
     const second = useLayoutStore(createPinia())
     second.INITIALIZE_WINDOW_LAYOUT(createDefaultLayout())
+    expect(second.showTabBar).toBe(true)
     first.TOGGLE_LAYOUT_ENTRY('showToc')
     first.SET_SIDE_BAR_WIDTH(460)
     await nextTick()
@@ -127,11 +128,17 @@ describe('window-owned layout', () => {
       typewriter: true
     })
   })
-  it('does not expand a hidden sidebar when a folder loads', () => {
+  it.each(['restore', 'add', 'replace', 'reveal'] as const)('keeps the sidebar hidden on folder %s', (reason) => {
     const layout = useLayoutStore()
     layout.INITIALIZE_WINDOW_LAYOUT(createDefaultLayout())
-    useProjectStore().APPLY_ROOTS({ revision: 1, roots: [{ key: '/notes', pathname: '/notes', watchToken: 'root', status: 'loading' }], reason: 'restore' })
+    useProjectStore().APPLY_ROOTS({
+      revision: 1,
+      roots: [{ key: '/notes', pathname: '/notes', watchToken: 'root', status: 'loading' }],
+      reason
+    })
     expect(layout.showSideBar).toBe(false)
+    expect(layout.showToc).toBe(true)
+    expect(layout.showTabBar).toBe(true)
   })
   it('clips the visible sidebar without changing or persisting the preferred width', () => {
     const layout = useLayoutStore()

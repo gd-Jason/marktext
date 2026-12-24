@@ -123,8 +123,10 @@ test('multi-folder sidebar completes add, search, remove and restore (#2222)', a
       }))
     }).toBe(true)
     await expect.poll(() => JSON.parse(fs.readFileSync(path.join(userData, 'state', 'application-state.json'), 'utf8')).session.windows[0].projectView.roots.some((root: { collapsedPaths: string[] }) => root.collapsedPaths.includes(''))).toBe(true)
+    // Playwright's Windows launcher reports the shell PID through app.process().
+    const mainPid = await app.evaluate(() => process.pid)
     const closed = app.waitForEvent('close')
-    app.process().kill('SIGKILL')
+    process.kill(mainPid, 'SIGKILL')
     await closed
     app = await _electron.launch({
       executablePath: getElectronPath(),

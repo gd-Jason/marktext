@@ -10,13 +10,17 @@ MarkText is a realtime preview editor for markdown with various markdown extensi
 
 #### Toggle sidebar
 
-Toggle the sidebar with <kbd>CmdOrCtrl</kbd>+<kbd>J</kbd>. It contains the filesystem explorer and find-in-files search. The file tree also has a collapsible _Opened Files_ section, controlled by the `openedFilesInSidebar` preference.
+The file sidebar starts hidden. Opening a folder loads its file tree without expanding the sidebar. Press <kbd>CmdOrCtrl</kbd>+<kbd>J</kbd> to show or hide it. The sidebar contains the file tree, a collapsible _Opened Files_ section and folder search.
 
 The document outline is independent of the sidebar. Use `View → Show Table of Contents` or <kbd>CmdOrCtrl</kbd>+<kbd>K</kbd> to expand or collapse it. When expanded, it occupies a separate column even in narrow windows. Choose its left or right position in Preferences → General → Sidebar, and drag the divider beside the editor to resize it. If the columns cannot fit, scroll the workspace horizontally to keep the document readable. When collapsed, hover or focus its icon to preview the outline in a floating panel. Documents without headings show an empty state in the outline.
 
 #### Toggle tabs
 
-MarkText can be used as a single editor but opens all files in a separate tab. Tabs can be shown or hidden through the View menu and reordered by drag and drop. The shortcut is <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>B</kbd> on macOS and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on Linux and Windows.
+By default, MarkText shows a tab for each open file at the top of the window. Click a tab to switch documents or drag it to reorder the tabs. Opening a file again selects its existing tab.
+
+Use **View → Toggle Tabbar** to show or hide the tab bar. The shortcut is <kbd>Option</kbd>+<kbd>Command</kbd>+<kbd>B</kbd> on macOS and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on Linux and Windows.
+
+The first time MarkText restores an older layout, it shows the tab bar and document outline and hides the file sidebar. With layout restoration enabled, MarkText remembers subsequent changes.
 
 **Want to use tabs without showing them?**
 
@@ -62,7 +66,7 @@ This changes the actual location on disk. Open documents keep their edits and sa
 
 ### Preview tabs
 
-Since 0.23.0, single-clicking a sidebar file opens it in a reusable preview tab by default. Opening another sidebar file replaces that preview. Double-click the file or edit its content to keep the tab open. Disable `openFilesInPreviewMode` under Preferences → General if every sidebar file should open in a regular tab.
+By default, each file you click in the sidebar stays open in its own tab. To reuse one tab while browsing, enable `openFilesInPreviewMode` in **Preferences → General → Sidebar and table of contents**. Each new file replaces the previous preview. Double-click a file or edit its contents to keep its tab open.
 
 Preview tabs describe how tabs are reused; the document's Reading Mode is a separate setting.
 
